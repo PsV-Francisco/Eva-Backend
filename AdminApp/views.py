@@ -1527,13 +1527,15 @@ def historial(request):
     actions = Historial.objects.order_by().values_list(
         'accion', flat=True,
     ).distinct()
-    form = HistorialFilterForm(request.GET or None, actions=actions)
+    # Siempre ligado: sin filtros también es válido y muestra todo el historial
+    # (con "or None" quedaba sin validar y la página salía vacía).
+    form = HistorialFilterForm(request.GET, actions=actions)
     if not form.is_valid():
         page_obj = Paginator(Historial.objects.none(), 25).get_page(request.GET.get('page'))
         return render(request, 'AdminApp/audit_viewer.html', {
-            'sgr_role': 'AdministraciÃ³n',
+            'sgr_role': 'Administración',
             'page_title': 'Historial del sistema',
-            'columns': ('Fecha', 'AcciÃ³n', 'Entidad', 'Autor', 'PerÃ­odo', 'Valor anterior', 'Valor nuevo'),
+            'columns': ('Fecha', 'Acción', 'Entidad', 'Autor', 'Período', 'Valor anterior', 'Valor nuevo'),
             'rows': [],
             'filter_form': form,
             'page_obj': page_obj,

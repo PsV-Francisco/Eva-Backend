@@ -379,19 +379,19 @@ class ParametroSistemaForm(BootstrapFormMixin, forms.Form):
         max_digits=6,
     )
     umbral_rojo = forms.DecimalField(
-        label='Umbral mÃ­nimo rojo (%)', min_value=Decimal('0'),
+        label='Umbral mínimo rojo (%)', min_value=Decimal('0'),
         max_value=Decimal('100'), decimal_places=2, max_digits=6,
         required=False,
     )
     umbral_ambar = forms.DecimalField(
-        label='Umbral mÃ­nimo Ã¡mbar (%)', min_value=Decimal('0'),
+        label='Umbral mínimo ámbar (%)', min_value=Decimal('0'),
         max_value=Decimal('100'), decimal_places=2, max_digits=6,
         required=False,
     )
     vigente_desde = forms.DateField(
         label='Vigente desde', required=False,
         widget=forms.DateInput(attrs={'type': 'date'}),
-        help_text='Los cambios se aplican a perÃ­odos abiertos; los cerrados conservan su snapshot.',
+        help_text='Los cambios se aplican a períodos abiertos; los cerrados conservan su snapshot.',
     )
 
     def __init__(self, *args, **kwargs):
@@ -827,9 +827,10 @@ class CargoFuncionForm(BootstrapFormMixin, forms.ModelForm):
 class ItemForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Item
-        fields = ('codigo', 'nombre', 'descripcion', 'estado')
+        # El código se genera solo al guardar (ITEM-0001); el formulario de la
+        # página no lo muestra y por eso no se podía crear ningún ítem.
+        fields = ('nombre', 'descripcion', 'estado')
         labels = {
-            'codigo': 'Código',
             'nombre': 'Nombre',
             'descripcion': 'Descripción',
             'estado': 'Estado',
