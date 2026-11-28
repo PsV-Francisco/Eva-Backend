@@ -2,7 +2,7 @@
 
 ## Integrantes
 
-Francisco Andres Alonzo Diaz Moralez
+Francisco Astudillo, Natanael Valdivia y Esteban Heredia
 
 ## Descripción
 
