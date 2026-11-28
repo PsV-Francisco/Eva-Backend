@@ -473,3 +473,8 @@ select[multiple], select[size] { min-height: 140px; height: auto; }
   display: inline-block;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
+
+/* Páginas de error (403, 404, 500) */
+.error-panel { max-width: 640px; margin: 2.5rem auto; text-align: center; }
+.error-panel .error-code { color: var(--accent); font-size: 3rem; font-weight: 800; line-height: 1; margin-bottom: .5rem; }
+.error-panel p { color: var(--muted); }

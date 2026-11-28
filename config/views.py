@@ -6,6 +6,27 @@ from django.contrib.auth.decorators import login_required
 
 from config.permissions import cargo_key_for_access
 
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+def permission_denied(request, exception=None):
+    """Página 403 del SGR; registra en la bitácora el intento de acceso denegado (HU-26.2)."""
+    user = getattr(request, 'user', None)
+    if user is not None and user.is_authenticated:
+        try:
+            from AdminApp.audit import registrar_historial
+            registrar_historial(
+                actor=user,
+                action='Acceso denegado (403)',
+                entity=request.path[:120],
+                after={'metodo': request.method, 'ruta': request.get_full_path()[:300]},
+            )
+        except Exception:
+            logger.exception('No se pudo registrar el acceso denegado a %s', request.path)
+    return render(request, '403.html', status=403)
+
 
 MANUALS = {
     'administrador': {

@@ -1,0 +1,36 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#AD0000">
+  <!--Página independiente: no usa base.html porque en este error no hay sesión ni contexto disponibles-->
+  <title>SGR | Formulario expirado</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/sgr.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container-fluid shell header-inner">
+      <a class="brand" href="/"><img class="brand-logo" src="{% static 'img/logo.png' %}" alt="Ilustre Municipalidad de La Serena"><span>SGR</span></a>
+    </div>
+  </header>
+  <main class="container-fluid shell page-shell">
+    <div class="page-heading"><div>
+      <p class="eyebrow">SISTEMA DE GESTIÓN DE RESULTADOS</p>
+      <h1>Formulario expirado</h1>
+    </div></div>
+    <section class="form-panel error-panel">
+      <div class="error-code">403</div>
+      <h2 class="h4">El formulario ya no es válido</h2>
+      <p>La página estuvo abierta mucho tiempo o tu sesión cambió. Vuelve atrás, recarga la página e inténtalo de nuevo.</p>
+      <div class="d-flex gap-2 justify-content-center flex-wrap">
+        <a class="btn btn-primary" href="/">Volver al inicio</a>
+        <button class="btn btn-outline-secondary" type="button" onclick="history.back()">Volver atrás</button>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="container-fluid shell text-center">© {% now 'Y' %} Municipalidad de La Serena | SGR - Gestión de resultados</div></footer>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}SGR | Página no encontrada{% endblock %}
+{% block page_title %}Página no encontrada{% endblock %}
+
+{% block content %}
+<!--Error 404: la ruta o el registro no existe-->
+<section class="form-panel error-panel">
+  <div class="error-code">404</div>
+  <h2 class="h4">No encontramos lo que buscas</h2>
+  <p>La dirección no existe o el registro fue eliminado. Revisa el enlace o vuelve al inicio.</p>
+  <div class="d-flex gap-2 justify-content-center flex-wrap">
+    <a class="btn btn-primary" href="{% url 'home' %}">Volver al inicio</a>
+    <button class="btn btn-outline-secondary" type="button" onclick="history.back()">Volver atrás</button>
+  </div>
+</section>
+{% endblock %}

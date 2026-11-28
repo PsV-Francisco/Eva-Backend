@@ -11,6 +11,33 @@
   <link rel="stylesheet" href="{% static 'vendor/sweetalert2.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/sgr.css' %}">
   {% block extra_css %}{% endblock %}
+  <script>
+    // Avisa con SweetAlert cuando una llamada AJAX recibe una página de error (403, 404, 500) o la sesión expiró.
+    (() => {
+      const nativeFetch = window.fetch.bind(window);
+      const avisos = {
+        403: 'No tienes permiso para realizar esta acción.',
+        404: 'El registro no existe o no tienes acceso a él.',
+      };
+      window.fetch = async (...args) => {
+        const response = await nativeFetch(...args);
+        try {
+          const url = new URL(response.url || location.href, location.href);
+          const tipo = response.headers.get('content-type') || '';
+          if (url.origin === location.origin && !tipo.includes('application/json') && window.Swal) {
+            if (response.redirected && url.pathname === '/') {
+              Swal.fire({icon: 'warning', title: 'Sesión expirada', text: 'Tu sesión terminó. Vuelve a ingresar para continuar.', confirmButtonText: 'Ir al ingreso'}).then(() => location.reload());
+            } else if (response.status >= 500) {
+              Swal.fire({icon: 'error', title: 'Error del servidor', text: 'No se pudo completar la acción. Intenta nuevamente y, si persiste, avisa al administrador.', confirmButtonText: 'Entendido'});
+            } else if (avisos[response.status]) {
+              Swal.fire({icon: 'warning', title: `Error ${response.status}`, text: avisos[response.status], confirmButtonText: 'Entendido'});
+            }
+          }
+        } catch (error) { /* el aviso nunca debe interrumpir la llamada original */ }
+        return response;
+      };
+    })();
+  </script>
 </head>
 <body>
   <!--Cabecera-->

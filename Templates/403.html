@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}SGR | Acceso denegado{% endblock %}
+{% block page_title %}Acceso denegado{% endblock %}
+
+{% block content %}
+<!--Error 403: sin permiso para el módulo o el registro-->
+<section class="form-panel error-panel">
+  <div class="error-code">403</div>
+  <h2 class="h4">No tienes permiso para ver esta página</h2>
+  <p>Tu cargo o rol no incluye este módulo, o el registro pertenece a otra delegación. Si crees que es un error, contacta al administrador del sistema.</p>
+  <div class="d-flex gap-2 justify-content-center flex-wrap">
+    <a class="btn btn-primary" href="{% url 'home' %}">Volver al inicio</a>
+    <button class="btn btn-outline-secondary" type="button" onclick="history.back()">Volver atrás</button>
+  </div>
+</section>
+{% endblock %}
