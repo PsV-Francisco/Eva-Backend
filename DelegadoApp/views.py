@@ -5,6 +5,7 @@ from io import BytesIO
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models.deletion import ProtectedError
 from django.http import HttpResponse
@@ -12,17 +13,25 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
+from SupervisorApp.models import Evidencia
 from AdminApp.audit import registrar_historial
 from config.decorators import cargo_required
 from config.delegations import active_delegation
 from CoordinadorApp.models import Desempeno, Periodo
 from CoordinadorApp.services import periodo_vigente
-from DelegadoApp.forms import AusenciaForm, CompromisoEstadoForm, CompromisoForm
-from DelegadoApp.models import (
-    Agenda, Ausencia, Compromiso, HistorialEstadoCompromiso,
-    HistorialReasignacionCompromiso, SeguimientoAcceso,
+from DelegadoApp.forms import (
+    AusenciaForm, CompromisoEstadoForm, CompromisoForm, FelicitacionForm,
 )
-from DelegadoApp.services import actualizar_compromiso, actualizar_estado_compromiso, detalle_actividades, etiqueta_semaforo, marcar_compromisos_vencidos, resumen_delegacion
+from DelegadoApp.models import (
+    Agenda, Ausencia, Compromiso, Felicitacion, Vecino,
+    HistorialEstadoCompromiso, HistorialReasignacionCompromiso,
+    SeguimientoAcceso,
+)
+from DelegadoApp.services import (
+    actualizar_compromiso, actualizar_estado_compromiso,
+    detalle_actividades, etiqueta_semaforo, marcar_compromisos_vencidos,
+    resumen_delegacion, validar_felicitacion,
+)
 
 
 def _periodo_abierto(periodo):
@@ -604,4 +613,147 @@ def resumen(request):
         'detail_kind': detail_kind,
         'detail_records': detail_records,
         **summary,
+    })
+@cargo_required('delegado', permission='manage_delegation_congratulations')
+def felicitaciones(request):
+    delegation = active_delegation(request)
+
+    funcionarios = get_user_model().objects.filter(
+        is_active=True,
+        usuariodelegacion__delegacion=delegation,
+        usuariodelegacion__fecha_fin__isnull=True,
+    ).distinct() if delegation else get_user_model().objects.none()
+
+    desempenos = Desempeno.objects.filter(
+        usuario__in=funcionarios,
+        periodo__estado=Periodo.Estado.ABIERTO,
+        item__nombre__iexact='Felicitaciones',
+        meta=3,
+        ponderacion=30,
+    ).select_related(
+        'usuario', 'item', 'periodo',
+    ).order_by('usuario__email', 'periodo__fecha_inicio')
+
+    vecinos = Vecino.objects.filter(
+        delegacion=delegation,
+        activo=True,
+        estado=Vecino.Estado.ACTIVADO,
+    ).order_by('nombre', 'apellido') if delegation else Vecino.objects.none()
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'registrar')
+
+        if action in {'aprobar', 'rechazar'}:
+            felicitacion = get_object_or_404(
+                Felicitacion.objects.filter(usuario__in=funcionarios),
+                pk=request.POST.get('felicitacion_id'),
+            )
+
+            try:
+                validar_felicitacion(
+                    felicitacion=felicitacion,
+                    autor=request.user,
+                    nuevo_estado=(
+                        Felicitacion.Estado.APROBADA
+                        if action == 'aprobar'
+                        else Felicitacion.Estado.RECHAZADA
+                    ),
+                    observaciones=request.POST.get(
+                        'observaciones_validacion', ''
+                    ),
+                )
+            except ValidationError as exc:
+                messages.error(request, '; '.join(exc.messages))
+            else:
+                messages.success(
+                    request,
+                    'La felicitación fue validada correctamente.',
+                )
+
+            return redirect('delegado:felicitaciones')
+
+        form = FelicitacionForm(
+            request.POST,
+            request.FILES,
+            desempenos=desempenos,
+            vecinos=vecinos,
+            delegation=delegation,
+        )
+
+        if form.is_valid():
+            archivo = form.cleaned_data['archivo_evidencia']
+            felicitacion = form.save(commit=False)
+
+            felicitacion.desempeno = form.cleaned_data['desempeno']
+            felicitacion.usuario = felicitacion.desempeno.usuario
+            felicitacion.item = felicitacion.desempeno.item
+            felicitacion.periodo = felicitacion.desempeno.periodo
+            felicitacion.evidencia = archivo.name
+            felicitacion.estado = Felicitacion.Estado.PENDIENTE
+
+            try:
+                felicitacion.full_clean(exclude=['evidencia_adjunto'])
+            except ValidationError as exc:
+                form.add_error(None, exc)
+            else:
+                with transaction.atomic():
+                    evidencia = Evidencia.objects.create(
+                        archivo=archivo,
+                        tipo_archivo=(
+                            getattr(archivo, 'content_type', '') or ''
+                        )[:50],
+                        estado=Evidencia.Estado.PENDIENTE,
+                    )
+                    felicitacion.evidencia_adjunto = evidencia
+                    felicitacion.evidencia = evidencia.archivo.name
+                    felicitacion.save()
+
+                registrar_historial(
+                    actor=request.user,
+                    action='Registrar felicitación vecinal',
+                    entity=f'Felicitacion:{felicitacion.pk}',
+                    after={
+                        'usuario_id': felicitacion.usuario_id,
+                        'vecino_id': felicitacion.vecino_id,
+                        'periodo_id': felicitacion.periodo_id,
+                        'evidencia_id': evidencia.pk,
+                        'estado': felicitacion.estado,
+                    },
+                    period=felicitacion.periodo,
+                )
+
+                messages.success(
+                    request,
+                    'La felicitación quedó registrada y pendiente de validación.',
+                )
+                return redirect('delegado:felicitaciones')
+
+    else:
+        form = FelicitacionForm(
+            desempenos=desempenos,
+            vecinos=vecinos,
+            delegation=delegation,
+        )
+
+    registros = Felicitacion.objects.filter(
+        usuario__in=funcionarios,
+    ).select_related(
+        'usuario',
+        'vecino',
+        'item',
+        'periodo',
+        'validado_por',
+        'evidencia_adjunto',
+    ).order_by('-fecha', '-pk')
+
+    return render(request, 'DelegadoApp/felicitaciones.html', {
+        'sgr_role': 'Delegación',
+        'form': form,
+        'felicitaciones': registros,
+        'sidebar_modules': (
+            {'label': 'Agenda colectiva', 'url_name': 'delegado:home'},
+            {'label': 'Resumen de la delegación', 'url_name': 'delegado:resumen'},
+            {'label': 'Ausencias justificadas', 'url_name': 'delegado:ausencias'},
+            {'label': 'Felicitaciones vecinales', 'url_name': 'delegado:felicitaciones'},
+        ),
     })

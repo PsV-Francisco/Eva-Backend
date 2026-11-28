@@ -1,7 +1,7 @@
 from django import forms
 from AdminApp.models import Usuario
 from CoordinadorApp.models import Periodo
-from DelegadoApp.models import Ausencia, Compromiso
+from DelegadoApp.models import Ausencia, Compromiso, Felicitacion
 from FuncionarioApp.models import Subtipo, Tipo, Vecino, Territorio
 from FuncionarioApp.forms import (TipoSubtipoFields,_assign_tipo_subtipo,_set_tipo_subtipo_choices,)
 from config.forms import BootstrapFormMixin
@@ -101,6 +101,62 @@ class CompromisoEstadoForm(BootstrapFormMixin, forms.Form):
     estado = forms.ChoiceField(choices=Compromiso.Estado.choices, label='Actualizar estado', widget=forms.Select(attrs={'class': 'form-select'}))
     observaciones = forms.CharField(required=False, label='Avance / observaciones', widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 2}))
 
+class FelicitacionForm(BootstrapFormMixin, forms.ModelForm):
+    archivo_evidencia = forms.FileField(
+        label='Documento o imagen de respaldo',
+        help_text='Adjunta un archivo de respaldo (máximo 5 MB).',
+        widget=forms.ClearableFileInput(attrs={'class': 'form-control'}),
+    )
+
+    class Meta:
+        model = Felicitacion
+        fields = ('desempeno', 'vecino', 'fecha', 'ubicacion', 'destinatario')
+        labels = {
+            'desempeno': 'Funcionario',
+            'vecino': 'Vecino que entrega la felicitación',
+            'fecha': 'Fecha de la felicitación',
+            'ubicacion': 'Ubicación',
+            'destinatario': 'Dirigida a',
+        }
+        widgets = {
+            'desempeno': forms.Select(attrs={'class': 'form-select'}),
+            'vecino': forms.Select(attrs={'class': 'form-select'}),
+            'fecha': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'ubicacion': forms.TextInput(attrs={'class': 'form-control'}),
+            'destinatario': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+    def __init__(self, *args, desempenos=None, vecinos=None, delegation=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.delegacion_id = getattr(delegation, 'pk', None)
+        self.fields['desempeno'].queryset = (
+            desempenos if desempenos is not None
+            else self.fields['desempeno'].queryset.none()
+        )
+        self.fields['vecino'].queryset = (
+            vecinos if vecinos is not None
+            else self.fields['vecino'].queryset.none()
+        )
+        self.fields['vecino'].required = True
+        self.fields['archivo_evidencia'].required = True
+
+    def clean_archivo_evidencia(self):
+        archivo = self.cleaned_data['archivo_evidencia']
+        if archivo.size > 5 * 1024 * 1024:
+            raise forms.ValidationError('El archivo no puede superar 5 MB.')
+        extension = archivo.name.rsplit('.', 1)[-1].lower() if '.' in archivo.name else ''
+        if extension not in {'pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'}:
+            raise forms.ValidationError(
+                'Formato no permitido. Usa PDF, JPG, PNG, DOC o DOCX.'
+            )
+        return archivo
+
+    def clean(self):
+        cleaned = super().clean()
+        vecino = cleaned.get('vecino')
+        if vecino and self.delegacion_id and vecino.delegacion_id != self.delegacion_id:
+            self.add_error('vecino', 'El vecino debe pertenecer a la delegación activa.')
+        return cleaned
 
 class AusenciaForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:

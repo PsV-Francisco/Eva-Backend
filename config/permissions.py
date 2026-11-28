@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+﻿from dataclasses import dataclass
 from django.db.models import Q
 from AdminApp.models import Rol
 
@@ -200,6 +200,7 @@ PERMISSION_CATALOG = (
     PermissionDefinition('Supervisor / Verificador', 'review_evidence', 'Revisar y validar evidencias', 'supervisor:home', ('supervisor', 'verificador')),
     PermissionDefinition('Delegado', 'manage_commitments', 'Administrar compromisos', 'delegado:home', ('delegado',)),
     PermissionDefinition('Delegado', 'manage_delegation_absences', 'Registrar ausencias justificadas', 'delegado:ausencias', ('delegado',)),
+    PermissionDefinition('Delegado', 'manage_delegation_congratulations', 'Registrar y validar felicitaciones vecinales', 'delegado:felicitaciones', ('delegado',)),
     PermissionDefinition('Delegado', 'view_delegation_summary', 'Consultar resumen de delegación', 'delegado:resumen', ('delegado',)),
     PermissionDefinition('Consulta', 'view_public_reports', 'Consultar información', 'vistaf:home', ('vistaf', 'consulta', 'usuario de consulta')),
 )

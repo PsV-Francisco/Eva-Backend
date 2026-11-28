@@ -20,10 +20,13 @@ from CoordinadorApp.services import (
     umbral_delegacion,
 )
 from DelegadoApp.models import (
+    Felicitacion,
     Compromiso,
     HistorialEstadoCompromiso,
     HistorialReasignacionCompromiso,
 )
+from SupervisorApp.models import Evidencia
+
 from FuncionarioApp.models import Registro
 
 
@@ -415,3 +418,96 @@ def agenda_items(*, delegation_id, period, query='', actor=None):
                       'date': management.fecha.isoformat(), 'description': management.nombre or 'Gestión social',
                       'applicant': str(attention.vecino or ''), 'status': 'Registrada', 'editable': False})
     return sorted(items, key=lambda item: item['date'], reverse=True)
+
+@transaction.atomic
+def validar_felicitacion(*, felicitacion, autor, nuevo_estado, observaciones=''):
+    """Valida una felicitación y sincroniza el estado de su evidencia."""
+
+    if nuevo_estado not in (
+        Felicitacion.Estado.APROBADA,
+        Felicitacion.Estado.RECHAZADA,
+    ):
+        raise ValidationError('La decisión de validación no es válida.')
+
+    observaciones = (observaciones or '').strip()
+
+    if nuevo_estado == Felicitacion.Estado.RECHAZADA and not observaciones:
+        raise ValidationError({
+            'observaciones': 'Debes indicar el motivo del rechazo.'
+        })
+
+    registro = Felicitacion.objects.select_for_update().select_related(
+        'usuario', 'periodo', 'desempeno', 'vecino', 'evidencia_adjunto',
+    ).get(pk=felicitacion.pk)
+
+    if registro.estado != Felicitacion.Estado.PENDIENTE:
+        raise ValidationError(
+            'Esta felicitación ya fue validada y no puede modificarse.'
+        )
+
+    if nuevo_estado == Felicitacion.Estado.APROBADA:
+        Desempeno.objects.select_for_update().get(
+            pk=registro.desempeno_id
+        )
+
+        aprobadas = Felicitacion.objects.select_for_update().filter(
+            usuario_id=registro.usuario_id,
+            periodo_id=registro.periodo_id,
+            estado=Felicitacion.Estado.APROBADA,
+        ).count()
+
+        if aprobadas >= 3:
+            raise ValidationError(
+                'El funcionario ya alcanzó el máximo de 3 felicitaciones '
+                'aprobadas para este período.'
+            )
+
+    before = {
+        'estado': registro.estado,
+        'evidencia_estado': (
+            registro.evidencia_adjunto.estado
+            if registro.evidencia_adjunto_id else None
+        ),
+        'usuario_id': registro.usuario_id,
+        'periodo_id': registro.periodo_id,
+        'validado_por_id': registro.validado_por_id,
+    }
+
+    registro.estado = nuevo_estado
+    registro.validado_por = autor
+    registro.fecha_validacion = timezone.now()
+    registro.observaciones_validacion = observaciones
+
+    registro.save(update_fields=[
+        'estado',
+        'validado_por',
+        'fecha_validacion',
+        'observaciones_validacion',
+    ])
+
+    if registro.evidencia_adjunto_id:
+        evidencia = registro.evidencia_adjunto
+        evidencia.estado = nuevo_estado
+        evidencia.save(update_fields=['estado'])
+
+    registrar_historial(
+        actor=autor,
+        action='Validar felicitación vecinal',
+        entity=f'Felicitacion:{registro.pk}',
+        before=before,
+        after={
+            'estado': registro.estado,
+            'evidencia_estado': (
+                registro.evidencia_adjunto.estado
+                if registro.evidencia_adjunto_id else None
+            ),
+            'usuario_id': registro.usuario_id,
+            'periodo_id': registro.periodo_id,
+            'validado_por_id': registro.validado_por_id,
+            'fecha_validacion': registro.fecha_validacion.isoformat(),
+            'observaciones': registro.observaciones_validacion,
+        },
+        period=registro.periodo,
+    )
+
+    return registro
