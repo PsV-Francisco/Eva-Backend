@@ -63,12 +63,13 @@ class PerformanceLinkedForm(BootstrapFormMixin, forms.ModelForm):
 class FelicitacionForm(PerformanceLinkedForm):
     class Meta:
         model = Felicitacion
-        fields = ('evidencia', 'fecha', 'ubicacion', 'estado', 'desempeno')
+        # HU-36: el estado no se edita aquí; solo el Delegado aprueba o
+        # rechaza desde "Felicitaciones vecinales" (genera el puntaje).
+        fields = ('evidencia', 'fecha', 'ubicacion', 'desempeno')
         labels = {
             'evidencia': 'Evidencia',
             'fecha': 'Fecha',
             'ubicacion': 'Ubicación',
-            'estado': 'Estado',
             'desempeno': 'Funcionario, ítem y período',
         }
 

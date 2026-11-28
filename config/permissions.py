@@ -1,4 +1,4 @@
-﻿from dataclasses import dataclass
+from dataclasses import dataclass
 from django.db.models import Q
 from AdminApp.models import Rol
 

@@ -627,9 +627,9 @@ def felicitaciones(request):
     desempenos = Desempeno.objects.filter(
         usuario__in=funcionarios,
         periodo__estado=Periodo.Estado.ABIERTO,
+        # El tope de 3 felicitaciones aprobadas se aplica al validar y al
+        # calcular el puntaje; no hace falta exigir meta/ponderación exactas.
         item__nombre__iexact='Felicitaciones',
-        meta=3,
-        ponderacion=30,
     ).select_related(
         'usuario', 'item', 'periodo',
     ).order_by('usuario__email', 'periodo__fecha_inicio')

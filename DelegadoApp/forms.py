@@ -5,6 +5,7 @@ from DelegadoApp.models import Ausencia, Compromiso, Felicitacion
 from FuncionarioApp.models import Subtipo, Tipo, Vecino, Territorio
 from FuncionarioApp.forms import (TipoSubtipoFields,_assign_tipo_subtipo,_set_tipo_subtipo_choices,)
 from config.forms import BootstrapFormMixin
+from SupervisorApp.files import validate_evidence_file
 from SupervisorApp.models import Evidencia
 
 
@@ -104,7 +105,7 @@ class CompromisoEstadoForm(BootstrapFormMixin, forms.Form):
 class FelicitacionForm(BootstrapFormMixin, forms.ModelForm):
     archivo_evidencia = forms.FileField(
         label='Documento o imagen de respaldo',
-        help_text='Adjunta un archivo de respaldo (máximo 5 MB).',
+        help_text='Respaldo formal (correo, mensaje al delegado o libro de observaciones): JPG, PNG o PDF, máximo 5 MB.',
         widget=forms.ClearableFileInput(attrs={'class': 'form-control'}),
     )
 
@@ -141,15 +142,9 @@ class FelicitacionForm(BootstrapFormMixin, forms.ModelForm):
         self.fields['archivo_evidencia'].required = True
 
     def clean_archivo_evidencia(self):
-        archivo = self.cleaned_data['archivo_evidencia']
-        if archivo.size > 5 * 1024 * 1024:
-            raise forms.ValidationError('El archivo no puede superar 5 MB.')
-        extension = archivo.name.rsplit('.', 1)[-1].lower() if '.' in archivo.name else ''
-        if extension not in {'pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'}:
-            raise forms.ValidationError(
-                'Formato no permitido. Usa PDF, JPG, PNG, DOC o DOCX.'
-            )
-        return archivo
+        # Misma validación que el resto de las evidencias: revisa el contenido
+        # real del archivo (JPG/PNG/PDF), no solo la extensión.
+        return validate_evidence_file(self.cleaned_data['archivo_evidencia'])
 
     def clean(self):
         cleaned = super().clean()
