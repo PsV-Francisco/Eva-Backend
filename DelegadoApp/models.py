@@ -116,58 +116,189 @@ class Compromiso(models.Model):
 		return super().save(*args, **kwargs)
 
 	
-
-#Modelo : Felicitacion (OK)
 class Felicitacion(models.Model):
-	evidencia = models.CharField(max_length=1000, db_column='EVIDENCIA')
-	fecha = models.DateField(db_column='FECHA')
-	ubicacion = models.CharField(max_length=100, db_column='UBICACION')
-	estado = models.CharField(max_length=50, db_column='ESTADO')
-	desempeno = models.ForeignKey('CoordinadorApp.Desempeno',on_delete=models.PROTECT,db_column='DESEMPEÑO',related_name='felicitaciones',)
-	usuario = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,db_column='USUARIO',related_name='felicitaciones',)
-	item = models.ForeignKey('CoordinadorApp.Item',on_delete=models.PROTECT,db_column='ITEM',related_name='felicitaciones',)
-	periodo = models.ForeignKey('CoordinadorApp.Periodo',on_delete=models.PROTECT,db_column='PERIODO',related_name='felicitaciones',)
+    class Estado(models.TextChoices):
+        PENDIENTE = 'pendiente', 'Pendiente'
+        APROBADA = 'aprobada', 'Aprobada'
+        RECHAZADA = 'rechazada', 'Rechazada'
 
-	class Meta:
-		db_table = 'felicitacion'
-		ordering = ['-fecha']
-		verbose_name = 'felicitación'
-		verbose_name_plural = 'felicitaciones'
+    class Destinatario(models.TextChoices):
+        DELEGADO = 'delegado', 'Delegado'
+        DELEGACION = 'delegacion', 'Delegación'
+
+    evidencia = models.CharField(max_length=1000, db_column='EVIDENCIA')
+    fecha = models.DateField(db_column='FECHA')
+    ubicacion = models.CharField(max_length=100, db_column='UBICACION')
+
+    estado = models.CharField(
+        max_length=50,
+        choices=Estado.choices,
+        default=Estado.PENDIENTE,
+        db_column='ESTADO',
+    )
+
+    destinatario = models.CharField(
+        max_length=20,
+        choices=Destinatario.choices,
+        default=Destinatario.DELEGACION,
+    )
+
+    vecino = models.ForeignKey(
+        'FuncionarioApp.Vecino',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='felicitaciones',
+    )
+
+    evidencia_adjunto = models.ForeignKey(
+        'SupervisorApp.Evidencia',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='felicitaciones',
+    )
+
+    validado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='felicitaciones_validadas',
+    )
+
+    fecha_validacion = models.DateTimeField(null=True, blank=True)
+    observaciones_validacion = models.TextField(blank=True, default='')
+
+    desempeno = models.ForeignKey(
+        'CoordinadorApp.Desempeno',
+        on_delete=models.PROTECT,
+        db_column='DESEMPEÑO',
+        related_name='felicitaciones',
+    )
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        db_column='USUARIO',
+        related_name='felicitaciones',
+    )
+
+    item = models.ForeignKey(
+        'CoordinadorApp.Item',
+        on_delete=models.PROTECT,
+        db_column='ITEM',
+        related_name='felicitaciones',
+    )
+
+    periodo = models.ForeignKey(
+        'CoordinadorApp.Periodo',
+        on_delete=models.PROTECT,
+        db_column='PERIODO',
+        related_name='felicitaciones',
+    )
+
+    class Meta:
+        db_table = 'felicitacion'
+        ordering = ['-fecha']
+        verbose_name = 'felicitación'
+        verbose_name_plural = 'felicitaciones'
+
+    def save(self, *args, **kwargs):
+        if self.desempeno_id:
+            self.usuario_id = self.desempeno.usuario_id
+            self.item_id = self.desempeno.item_id
+            self.periodo_id = self.desempeno.periodo_id
+
+            update_fields = kwargs.get('update_fields')
+            if update_fields is not None:
+                kwargs['update_fields'] = set(update_fields) | {
+                    'usuario', 'item', 'periodo'
+                }
+
+        return super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+
+        if self.desempeno_id:
+            if self.usuario_id and self.usuario_id != self.desempeno.usuario_id:
+                raise ValidationError({
+                    'usuario': 'El funcionario debe corresponder al desempeño seleccionado.'
+                })
+
+            if self.item_id and self.item_id != self.desempeno.item_id:
+                raise ValidationError({
+                    'item': 'El ítem debe corresponder al desempeño seleccionado.'
+                })
+
+            if self.periodo_id and self.periodo_id != self.desempeno.periodo_id:
+                raise ValidationError({
+                    'periodo': 'El período debe corresponder al desempeño seleccionado.'
+                })
 
 #Modelo : Ausencia (OK)
 class Ausencia(models.Model):
-	class Tipo(models.TextChoices):
-		DIAS_LIBRES = 'dias_libres', 'Días libres'
-		VACACIONES = 'vacaciones', 'Vacaciones'
-		DIAS_ADMINISTRATIVOS = 'dias_administrativos', 'Días administrativos'
-		LICENCIAS = 'licencias', 'Licencias'
-		OTRA_JUSTIFICADA = 'otra_justificada', 'Otra ausencia justificada'
+    class Tipo(models.TextChoices):
+        DIAS_LIBRES = 'dias_libres', 'Días libres'
+        VACACIONES = 'vacaciones', 'Vacaciones'
+        DIAS_ADMINISTRATIVOS = 'dias_administrativos', 'Días administrativos'
+        LICENCIAS = 'licencias', 'Licencias'
+        OTRA_JUSTIFICADA = 'otra_justificada', 'Otra ausencia justificada'
 
-	fecha = models.DateTimeField(db_column='FECHA')
-	tipo = models.CharField(max_length=32, choices=Tipo.choices, default=Tipo.OTRA_JUSTIFICADA, db_column='TIPO')
-	fecha_inicio = models.DateField(null=True, blank=True, db_column='FECHA_INICIO')
-	fecha_fin = models.DateField(null=True, blank=True, db_column='FECHA_FIN')
-	descripcion = models.CharField(max_length=800, db_column='DESCRIPCION')
-	desempeno = models.ForeignKey('CoordinadorApp.Desempeno',on_delete=models.PROTECT,db_column='DESEMPEÑO',related_name='ausencias',)
-	usuario = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,db_column='USUARIO',related_name='ausencias',)
-	item = models.ForeignKey('CoordinadorApp.Item',on_delete=models.PROTECT,db_column='ITEM',related_name='ausencias',)
-	periodo = models.ForeignKey('CoordinadorApp.Periodo',on_delete=models.PROTECT,db_column='PERIODO',related_name='ausencias',)
+    fecha = models.DateTimeField(db_column='FECHA')
+    tipo = models.CharField(
+        max_length=32,
+        choices=Tipo.choices,
+        default=Tipo.OTRA_JUSTIFICADA,
+        db_column='TIPO'
+    )
+    fecha_inicio = models.DateField(null=True, blank=True, db_column='FECHA_INICIO')
+    fecha_fin = models.DateField(null=True, blank=True, db_column='FECHA_FIN')
+    descripcion = models.CharField(max_length=800, db_column='DESCRIPCION')
 
-	class Meta:
-		db_table = 'ausencia'
-		ordering = ['-fecha']
-		verbose_name = 'ausencia'
-		verbose_name_plural = 'ausencias'
+    desempeno = models.ForeignKey(
+        'CoordinadorApp.Desempeno',
+        on_delete=models.PROTECT,
+        db_column='DESEMPEÑO',
+        related_name='ausencias'
+    )
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        db_column='USUARIO',
+        related_name='ausencias'
+    )
+    item = models.ForeignKey(
+        'CoordinadorApp.Item',
+        on_delete=models.PROTECT,
+        db_column='ITEM',
+        related_name='ausencias'
+    )
+    periodo = models.ForeignKey(
+        'CoordinadorApp.Periodo',
+        on_delete=models.PROTECT,
+        db_column='PERIODO',
+        related_name='ausencias'
+    )
 
-	def save(self, *args, **kwargs):
-		if self.fecha_inicio is None and self.fecha:
-			self.fecha_inicio = self.fecha.date()
-		if self.fecha_fin is None:
-			self.fecha_fin = self.fecha_inicio
-		if self.fecha_inicio:
-			from datetime import datetime, time
-			self.fecha = timezone.make_aware(datetime.combine(self.fecha_inicio, time.min))
-		return super().save(*args, **kwargs)
+    class Meta:
+        db_table = 'ausencia'
+        ordering = ['-fecha']
+        verbose_name = 'ausencia'
+        verbose_name_plural = 'ausencias'
+
+    def save(self, *args, **kwargs):
+        if self.fecha_inicio is None and self.fecha:
+            self.fecha_inicio = self.fecha.date()
+        if self.fecha_fin is None:
+            self.fecha_fin = self.fecha_inicio
+        if self.fecha_inicio:
+            from datetime import datetime, time
+            self.fecha = timezone.make_aware(
+                datetime.combine(self.fecha_inicio, time.min)
+            )
+        return super().save(*args, **kwargs)
 
 #Modelo : Reclamo (OK)
 class Reclamo(models.Model):

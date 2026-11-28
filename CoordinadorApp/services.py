@@ -252,10 +252,34 @@ def actividades_puntuables(user_ids, period_ids):
 
 
 def _conteo_actividades_puntaje(user_ids, period_ids):
-    """Cuenta actividades ponderables usando la misma selección que el drill-down."""
+    """Cuenta actividades y felicitaciones aprobadas que generan puntaje."""
     counts = defaultdict(Decimal)
+
     for reg in actividades_puntuables(user_ids, period_ids):
         counts[(reg.autor_id, reg.item_id, reg.periodo_id)] += Decimal('1')
+
+    from DelegadoApp.models import Felicitacion
+
+    if user_ids and period_ids:
+        registros = Felicitacion.objects.filter(
+            usuario_id__in=user_ids,
+            periodo_id__in=period_ids,
+            estado=Felicitacion.Estado.APROBADA,
+        ).order_by('fecha', 'pk').values_list(
+            'usuario_id', 'item_id', 'periodo_id'
+        )
+
+        totales_por_periodo = defaultdict(int)
+
+        for usuario_id, item_id, periodo_id in registros:
+            clave_periodo = (usuario_id, periodo_id)
+
+            if totales_por_periodo[clave_periodo] >= 3:
+                continue
+
+            counts[(usuario_id, item_id, periodo_id)] += Decimal('1')
+            totales_por_periodo[clave_periodo] += 1
+
     return dict(counts)
 
 # Updated 17.11

@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Felicitaciones vecinales | SGR{% endblock %}
+{% block page_title %}Felicitaciones vecinales{% endblock %}
+{% block content %}
+<div class="dashboard-layout">
+  {% include 'includes/role_sidebar.html' %}
+  <div class="dashboard-main">
+    <section class="content-section">
+      <h2>Registrar felicitación</h2>
+      <p>Registra la felicitación recibida de un vecino. La felicitación quedará pendiente hasta que sea revisada y validada.</p>
+      {% if not form.fields.desempeno.queryset.exists %}
+        <div class="alert alert-warning">No hay desempeños abiertos con el ítem «Felicitaciones» para funcionarios de esta delegación. Coordinación debe crear el ítem y asignarlo con meta 3 y ponderación 30%.</div>
+      {% endif %}
+      <form method="post" enctype="multipart/form-data" class="row g-3">
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<div class="col-12"><div class="alert alert-danger">{{ error }}</div></div>{% endfor %}
+        {% for field in form %}
+          <div class="col-md-6">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <div class="col-12"><button class="btn btn-primary" type="submit">Registrar felicitación</button></div>
+      </form>
+    </section>
+
+    <section class="content-section">
+      <h2>Felicitaciones registradas</h2>
+      <p class="results-count">{{ felicitaciones|length }} registros visibles</p>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Funcionario</th><th>Vecino</th><th>Fecha</th><th>Ubicación</th><th>Dirigida a</th><th>Respaldo</th><th>Estado</th><th>Validación</th></tr></thead>
+          <tbody>
+          {% for felicitacion in felicitaciones %}
+            <tr>
+              <td>{{ felicitacion.usuario.get_full_name|default:felicitacion.usuario.email }}</td>
+              <td>{{ felicitacion.vecino|default:'Registro antiguo' }}</td>
+              <td>{{ felicitacion.fecha|date:'d/m/Y' }}</td>
+              <td>{{ felicitacion.ubicacion }}</td>
+              <td>{{ felicitacion.get_destinatario_display|default:'—' }}</td>
+              <td>{% if felicitacion.evidencia_adjunto and felicitacion.evidencia_adjunto.archivo %}<a href="{{ felicitacion.evidencia_adjunto.archivo.url }}" target="_blank" rel="noopener">Ver respaldo</a>{% else %}{{ felicitacion.evidencia|default:'—' }}{% endif %}</td>
+              <td>{{ felicitacion.get_estado_display|default:felicitacion.estado }}</td>
+              <td>
+                {% if felicitacion.estado == 'pendiente' %}
+                  <form method="post" class="d-grid gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="felicitacion_id" value="{{ felicitacion.pk }}">
+                    <button class="btn btn-sm btn-success" name="action" value="aprobar" type="submit">Aprobar</button>
+                    <label class="form-label small mb-0">Motivo (obligatorio para rechazar)</label>
+                    <textarea class="form-control form-control-sm" name="observaciones_validacion" rows="2"></textarea>
+                    <button class="btn btn-sm btn-outline-danger" name="action" value="rechazar" type="submit">Rechazar</button>
+                  </form>
+                {% else %}
+                  <small>{{ felicitacion.validado_por|default:'Sin validador' }}{% if felicitacion.fecha_validacion %}<br>{{ felicitacion.fecha_validacion|date:'d/m/Y H:i' }}{% endif %}</small>
+                  {% if felicitacion.observaciones_validacion %}<div class="small text-muted">{{ felicitacion.observaciones_validacion }}</div>{% endif %}
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8">Todavía no hay felicitaciones registradas.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

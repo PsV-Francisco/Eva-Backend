@@ -26,8 +26,8 @@ from test_helpers import create_user
 
 class DelegationWorkflowTests(TestCase):
     def setUp(self):
-        self.delegation = Delegacion.objects.create(nombre='Delegación central')
-        self.other_delegation = Delegacion.objects.create(nombre='Delegación externa')
+        self.delegation = Delegacion.objects.create(nombre='DelegaciÃ³n central')
+        self.other_delegation = Delegacion.objects.create(nombre='DelegaciÃ³n externa')
         self.delegate = create_user(
             email='delegado@sgr.test',
             password='Sgr-Test-Password-418!',
@@ -40,7 +40,7 @@ class DelegationWorkflowTests(TestCase):
             tipo=self.tipo,
         )
         self.period = Periodo.objects.create(
-            nombre='Período delegado',
+            nombre='PerÃ­odo delegado',
             fecha_inicio='2026-10-01',
             fecha_fin='2026-12-31',
         )
@@ -95,7 +95,7 @@ class DelegationWorkflowTests(TestCase):
         )
         other_commitment = Compromiso.objects.create(
             agenda=other_agenda,
-            descripcion='Privado de otra delegación',
+            descripcion='Privado de otra delegaciÃ³n',
             fecha='2026-10-25',
             tipo=self.tipo,
             subtipo=self.subtipo,
@@ -112,18 +112,22 @@ class DelegationWorkflowTests(TestCase):
 
 class TargetSchemaDelegadoModelTests(TestCase):
     def setUp(self):
-        self.delegacion = Delegacion.objects.create(nombre='Delegación para hitos')
+        self.delegacion = Delegacion.objects.create(nombre='DelegaciÃ³n para hitos')
         self.usuario = create_user(
             email='objetivo@sgr.test',
             password='Sgr-Test-Password-418!',
         )
         self.periodo = Periodo.objects.create(
-            nombre='Período objetivo',
+            nombre='PerÃ­odo objetivo',
             fecha_inicio='2026-01-01',
             fecha_fin='2026-12-31',
         )
-        self.funcion = Funcion.objects.create(nombre='Función objetivo')
-        self.item = Item.objects.create(funcion=self.funcion, nombre='Ítem objetivo')
+        self.tipo = Tipo.objects.create(nombre='Tipo objetivo')
+        self.subtipo = Subtipo.objects.create(
+            nombre='Subtipo objetivo',
+            tipo=self.tipo,
+        )
+        self.item = Item.objects.create(nombre='Ítem objetivo')
         self.desempeno = Desempeno.objects.create(
             usuario=self.usuario,
             item=self.item,
@@ -137,6 +141,8 @@ class TargetSchemaDelegadoModelTests(TestCase):
             periodo=self.periodo,
             descripcion='Registro objetivo',
             autor=self.usuario,
+            tipo=self.tipo,
+            subtipo=self.subtipo,
         )
         self.territorio = Territorio.objects.create(
             nombre='Territorio objetivo',
@@ -147,7 +153,7 @@ class TargetSchemaDelegadoModelTests(TestCase):
         felicitacion = Felicitacion.objects.create(
             evidencia='evidencia',
             fecha='2026-05-02',
-            ubicacion='Ubicación',
+            ubicacion='UbicaciÃ³n',
             estado='aprobada',
             desempeno=self.desempeno,
         )
@@ -259,7 +265,7 @@ class TargetSchemaDelegadoModelTests(TestCase):
         felicitacion = Felicitacion(
             evidencia='evidencia',
             fecha='2026-05-02',
-            ubicacion='Ubicación',
+            ubicacion='UbicaciÃ³n',
             estado='aprobada',
             desempeno=self.desempeno,
             usuario=other_user,
@@ -323,9 +329,8 @@ class TargetSchemaDelegadoModelTests(TestCase):
             password='Sgr-Test-Password-418!',
         )
         other_item = Item.objects.create(
-            funcion=self.funcion,
             nombre='Otro ítem objetivo',
-        )
+	)
         other_desempeno = Desempeno.objects.create(
             usuario=other_user,
             item=other_item,
@@ -336,7 +341,7 @@ class TargetSchemaDelegadoModelTests(TestCase):
         felicitacion = Felicitacion.objects.create(
             evidencia='evidencia',
             fecha='2026-05-02',
-            ubicacion='Ubicación',
+            ubicacion='UbicaciÃ³n',
             estado='aprobada',
             desempeno=self.desempeno,
         )
@@ -351,7 +356,7 @@ class TargetSchemaDelegadoModelTests(TestCase):
         Felicitacion.objects.create(
             evidencia='evidencia',
             fecha='2026-05-02',
-            ubicacion='Ubicación',
+            ubicacion='UbicaciÃ³n',
             estado='aprobada',
             desempeno=self.desempeno,
         )
@@ -409,14 +414,14 @@ class TargetSchemaDelegadoModelTests(TestCase):
     def test_performance_fk_uses_exact_accented_sql_column_name(self):
         self.assertEqual(
             Felicitacion._meta.get_field('desempeno').db_column,
-            'DESEMPEÑO',
+            'DESEMPEÃ‘O',
         )
 
 
 class DelegationTrackingTests(TestCase):
     def setUp(self):
-        self.delegation = Delegacion.objects.create(nombre='Delegación central')
-        self.other_delegation = Delegacion.objects.create(nombre='Delegación externa')
+        self.delegation = Delegacion.objects.create(nombre='DelegaciÃ³n central')
+        self.other_delegation = Delegacion.objects.create(nombre='DelegaciÃ³n externa')
         self.delegate = create_user(
             email='delegado@sgr.test',
             password='Sgr-Test-Password-418!',
@@ -429,7 +434,7 @@ class DelegationTrackingTests(TestCase):
             tipo=self.tipo,
         )
         self.period = Periodo.objects.create(
-            nombre='Período delegado',
+            nombre='PerÃ­odo delegado',
             fecha_inicio='2026-10-01',
             fecha_fin='2026-12-31',
         )
@@ -476,18 +481,18 @@ class DelegationTrackingTests(TestCase):
         self.commitment.seguimiento_token = 'token-publico-123'
         self.commitment.seguimiento_activo = True
         self.commitment.seguimiento_expira = None
-        self.commitment.descripcion = 'Compromiso público de ejemplo'
+        self.commitment.descripcion = 'Compromiso pÃºblico de ejemplo'
         self.commitment.solicitante = 'Ana Solicitante'
-        self.commitment.observaciones = 'Observación interna no visible'
+        self.commitment.observaciones = 'ObservaciÃ³n interna no visible'
         self.commitment.save(update_fields=['seguimiento_token', 'seguimiento_activo', 'seguimiento_expira', 'descripcion', 'solicitante', 'observaciones'])
 
         response = self.client.get(reverse('seguimiento_publico', args=['token-publico-123']))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Código de gestión')
-        self.assertContains(response, 'Compromiso público de ejemplo')
+        self.assertContains(response, 'CÃ³digo de gestiÃ³n')
+        self.assertContains(response, 'Compromiso pÃºblico de ejemplo')
         self.assertNotContains(response, 'Ana Solicitante')
-        self.assertNotContains(response, 'Observación interna no visible')
+        self.assertNotContains(response, 'ObservaciÃ³n interna no visible')
         self.assertContains(response, 'noindex')
 
     def test_public_tracking_rejects_invalid_regenerated_deactivated_and_expired_tokens(self):
