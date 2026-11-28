@@ -82,9 +82,16 @@ NAVIGATION_BY_CARGO = {
         ('Ítems y metas', 'administracion:items'),
         ('Manual / Ayuda', 'manual'),
     ),
+    # Mismo menú en todas las páginas del delegado (antes cada vista armaba
+    # el suyo y faltaban módulos según la página).
     'delegado': (
         ('Inicio', 'home'),
+        ('Agenda colectiva', 'delegado:home'),
+        ('Resumen de la delegación', 'delegado:resumen'),
         ('Hitos', 'administracion:hitos'),
+        ('Tubo de Cartas', 'funcionario:tubo_cartas'),
+        ('Ausencias justificadas', 'delegado:ausencias'),
+        ('Felicitaciones vecinales', 'delegado:felicitaciones'),
         ('Manual / Ayuda', 'manual'),
     ),
     'supervisor': (
