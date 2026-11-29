@@ -1,18 +1,24 @@
 # Sistema de Gestión de Resultados (SGR)
 
+Sistema web de gestión de resultados para las delegaciones de la Municipalidad de La Serena. Proyecto Integrado, INACAP.
+
 ## Integrantes
 
 Francisco Astudillo, Natanael Valdivia y Esteban Heredia
 
 ## Descripción
 
-Prototipo académico en Django para registrar actividades, metas, atenciones y evidencias, con acceso por cargo, permisos de rol y contexto de delegación. Los datos de demostración son ficticios.
+Aplicación Django que permite configurar la estructura organizacional y de medición (delegaciones, territorios, cargos, roles, usuarios, períodos, ítems, metas, ponderaciones y parámetros), registrar actividades con evidencia y reglas de puntuación, gestionar la agenda colectiva de compromisos, el padrón de vecinos y juntas, las atenciones sociales, el tubo de cartas, los hitos y las felicitaciones, y calcular el cumplimiento de cada funcionario con semáforo, tableros, informes y tendencias.
+
+El acceso se valida en el servidor por cargo, permisos de los roles activos y delegación activa. Toda operación relevante queda en una bitácora de solo lectura.
+
+El sistema está desplegado en AWS EC2 (Nginx + Gunicorn + MariaDB). Los datos cargados son de prueba y no corresponden a información municipal real.
 
 ## Requisitos e instalación local
 
 - Python 3.12.
 - Django 5.2.17 y dependencias fijadas en `requirements.txt`.
-- SQLite para desarrollo; MySQL/InnoDB para una instalación compartida.
+- SQLite para desarrollo; MariaDB o MySQL (InnoDB) en producción.
 - `DJANGO_SECRET_KEY` es obligatoria para iniciar la aplicación, también en desarrollo.
 
 En PowerShell:
@@ -51,7 +57,7 @@ La aplicación carga variables del entorno y del archivo `.env` en el directorio
 | `DEBUG` | `True` solo en desarrollo; `False` en producción. |
 | `ALLOWED_HOSTS` | Hosts HTTP permitidos, separados por coma. |
 | `CSRF_TRUSTED_ORIGINS` | Orígenes completos (incluye `https://`), separados por coma; necesario si se usa un dominio distinto al predeterminado. |
-| `DB_ENGINE` | `sqlite` o `mysql`. |
+| `DB_ENGINE` | `sqlite` (desarrollo) o `mysql` (MariaDB/MySQL en producción). |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Conexión MySQL; usa una cuenta de base de datos con permisos mínimos. |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | SMTP para correo de recuperación. |
 | `PASSWORD_RESET_DOMAIN` | Host público de los enlaces de recuperación, sin esquema. |
@@ -61,45 +67,51 @@ La aplicación carga variables del entorno y del archivo `.env` en el directorio
 | `PASSWORD_RESET_CODE_TTL_SECONDS` | Vigencia del código; por defecto 600 segundos. |
 | `PASSWORD_RESET_CODE_RESEND_SECONDS` | Espera entre reenvíos; por defecto 45 segundos. |
 | `PASSWORD_RESET_CODE_MAX_ATTEMPTS` | Intentos de validación permitidos; por defecto 5. |
+| `ACCOUNT_ACTIVATION_TOKEN_TTL_SECONDS` | Vigencia del enlace de activación de cuentas nuevas; por defecto 86400 (24 horas). |
 
 En desarrollo, los correos se muestran en la consola. En producción, la aplicación usa SMTP. La recuperación principal envía un enlace con `uidb64` y token firmado, válido durante una hora y de uso único. El código de recuperación de seis dígitos sigue disponible como alternativa; se guarda como hash, vence según `PASSWORD_RESET_CODE_TTL_SECONDS` y se invalida después de un uso. Ambos flujos mantienen respuesta genérica, límite de solicitudes y auditoría.
 
 Los accesos se validan en el servidor combinando los permisos base del cargo con los permisos Django de los roles activos. La delegación activa se limita a las delegaciones autorizadas del usuario.
 
-## Aplicaciones y estado de módulos
+## Estado de los módulos
 
-Los estados describen el código de esta rama; «operativo» no significa que ya esté desplegado en EC2. Las migraciones aún deben aplicarse en el entorno de destino después de respaldar su base de datos.
+Estado a la versión `main` desplegada en EC2.
 
 | Módulo | Estado | Alcance |
 | --- | --- | --- |
-| Cabecera, navegación y contexto de delegación | Operativo | Plantilla común, logo institucional, selector restringido a delegaciones autorizadas y navegación por cargo. |
-| Acceso y recuperación | Operativo | Inicio de sesión por correo; recuperación mediante enlace firmado de uso único o código alternativo, con límites y auditoría. Requiere SMTP configurado para enviar correo real. |
-| Delegaciones, roles y usuarios | Operativo | CRUD, filtros, paginación y exportación XLSX; roles basados en grupos Django conceden permisos adicionales al cargo. |
-| Cargos, funciones, asignaciones y catálogo | Operativo | Mantenedores propios con CRUD, búsqueda y desactivación segura; cargos de control de acceso no se pueden renombrar ni eliminar. |
-| Ítems, metas y ponderaciones | Operativo | Mantenedores y consulta de ponderaciones por funcionario/período; cambios en períodos cerrados requieren autorización acotada. |
-| Tipos y Sub Atenciones | Operativo | Catálogos normalizados alimentados con valores históricos; las atenciones históricas conservan sus textos originales. |
-| Panel y registros administrativos | Operativo | Panel de administración, consultas y mantenimiento de registros territoriales y operativos, con filtros y alcance por delegación. |
-| Informes de coordinación | Operativo | Informe consolidado con filtros y exportación CSV, ponderaciones y tendencias históricas de cumplimiento. |
-| Autorizaciones de períodos cerrados | Operativo | Coordinación puede solicitar cambios acotados de metas; Administración revisa, aprueba o rechaza y el sistema registra las decisiones. |
-| Historial y auditoría | Operativo | Consultas de historial y recuperación con filtros y paginación; las vistas de auditoría son de solo lectura. |
-| Registro de actividades y cumplimiento | Operativo | Registro de actividades, evidencias y seguimiento de metas. |
-| Ingreso de atenciones sociales | Operativo | Registro asociado a beneficiados, tipo/subtipo, gestión y evidencia; búsqueda local de beneficiados. No consulta padrones externos. |
-| Agenda y compromisos | Operativo | Gestión por delegación, responsables, historial de cambios de estado y enlace de seguimiento público revocable o con vencimiento. |
-| Supervisión de evidencias | Operativo | Bandeja de revisión y actualización de estado. |
-| Consulta (`VistaFApp`) | Operativo | Vista de consulta disponible dentro de la aplicación; no es una API pública. |
-| Datos de demostración | Simulado | Los datos del prototipo son ficticios; no los uses como información municipal real. |
-| Despliegue en EC2 | Pendiente | Requiere configurar infraestructura, secretos, SMTP, base de datos, migraciones y pruebas de humo. |
+| Acceso, activación y recuperación | Operativo | Alta de cuentas con enlace de activación de 24 h, primer ingreso obligatorio, recuperación por enlace firmado (1 h) o código alternativo, con límite de solicitudes y auditoría. |
+| Cabecera, navegación y delegación activa | Operativo | Plantilla común con menú lateral por cargo y selector limitado a las delegaciones autorizadas. |
+| Usuarios, roles, cargos y funciones | Operativo | CRUD con filtros, paginación y exportación; cargos con vigencia; roles con permisos Django; la última cuenta Administrador está protegida. |
+| Delegaciones y territorios | Operativo | Mantenedores con activación y desactivación. |
+| Tipos, subtipos y catálogos | Operativo | Catálogos normalizados con desactivación segura. |
+| Períodos, ítems, metas y ponderaciones | Operativo | Períodos trimestrales con estados; metas mayores que 0; un período solo se cierra si cada funcionario suma 100 % de ponderación; cambios en períodos cerrados requieren autorización. |
+| Parámetros del sistema | Operativo | Tope de cumplimiento (120 %) y umbrales ámbar y rojo con vigencia; los valores quedan congelados al cerrar un período. |
+| Registro de actividades | Operativo | Código único, clasificación (ejecución, gestión previa u otra gestión), motivo cuando no genera puntaje, máximo 7 actividades puntuables por día y cierre semanal. |
+| Evidencias y verificación | Operativo | Validación real de archivos (JPG, PNG, PDF hasta 5 MB) y decisión del supervisor: aprobar con o sin puntaje, pedir corrección o rechazar. |
+| Cumplimiento y tablero personal | Operativo | Avance con tope, cumplimiento ponderado, esperado ajustado por ausencias y semáforo. |
+| Agenda colectiva y compromisos | Operativo | Códigos `COM-000N`, responsables y reasignación con historial, estados, vencimiento automático y seguimiento público por enlace revocable. |
+| Atención social y casos sociales | Operativo | Atenciones por etapa vinculadas a un caso, con tipo, subtipo, vecino y evidencia. |
+| Vecinos y juntas de vecinos | Operativo | Padrón con dirigentes, juntas por delegación y territorio. |
+| Tubo de cartas | Operativo | Cartas formales con responsable, área derivada, estados, plazos y exportación CSV. |
+| Hitos, ausencias y felicitaciones | Operativo | Hitos con responsables y semáforo; ausencias y licencias; felicitaciones validadas por el delegado (máximo 3 aprobadas por período). |
+| Resumen de la delegación | Operativo | Alertas de bajo cumplimiento, comparación esperado/real y actividad reciente. |
+| Informes y tendencias | Operativo | Informe consolidado y tendencias históricas con filtros y exportación PDF y Excel. |
+| Historial y auditoría | Operativo | Bitácora de solo lectura con valores anterior y nuevo, accesos denegados (403) y auditoría de recuperación. |
+| Páginas de error | Operativo | 403, 404 y 500 propias; errores AJAX mostrados con SweetAlert. |
+| Consulta (`VistaFApp`) | Operativo | Vista de solo lectura; no es una API pública. |
+| Manual del Usuario Vista Consulta | Pendiente | El menú muestra "Manual / Ayuda", pero no existe manual para ese cargo (D-18). |
 
 ## Rutas principales
 
-- `FuncionarioApp`: `/funcionario/`, `/funcionario/actividades/`, `/funcionario/cumplimiento/`, `/funcionario/vecinos/`, `/funcionario/juntas/`, `/funcionario/atencion-social/` y `/funcionario/agenda-colectiva/`.
-- `SupervisorApp`: `/supervisor/` para revisar evidencias.
-- `DelegadoApp`: `/delegado/` y `/delegado/resumen/`; seguimiento externo de compromisos mediante `/seguimiento/<token>/`.
-- `CoordinadorApp`: `/coordinador/`, `/coordinador/periodos/`, `/coordinador/metas/`, `/coordinador/cargos-funciones/`, `/coordinador/ponderaciones/`, `/coordinador/informes/`, `/coordinador/tendencias/` y `/coordinador/solicitudes-autorizacion/`.
-- `AdminApp`: `/admin-app/` (panel) y `/admin-app/usuarios/`; configuración y catálogos en `/admin-app/parametros/`, `/admin-app/cargos/`, `/admin-app/funciones/`, `/admin-app/cargos-funciones/`, `/admin-app/catalogo/`, `/admin-app/delegaciones/`, `/admin-app/roles/`, `/admin-app/items/`, `/admin-app/tipos-atencion/` y `/admin-app/subatenciones/`. Incluye además consultas/mantenedores de ausencias, felicitaciones, reclamos, hitos, vecinos, juntas, registros, atenciones sociales y compromisos; informes en `/admin-app/informes-generados/` y `/admin-app/resumen-delegacion/`, ajustes de metas en `/admin-app/ajustes-metas/`, autorizaciones en `/admin-app/solicitudes-autorizacion/` e historial/auditoría en `/admin-app/historial/` y `/admin-app/auditoria-recuperacion/`.
-- `VistaFApp`: `/consulta/`.
+- Acceso: `/` (ingreso), `/inicio/`, `/accounts/password-reset/`, `/accounts/activar/<uidb64>/<token>/`, `/accounts/primer-ingreso/`, `/manual/` y `/seguimiento/<token>/` (seguimiento público de compromisos).
+- `AdminApp` (`/admin-app/`): `usuarios/`, `roles/`, `cargos/`, `funciones/`, `cargos-funciones/`, `delegaciones/`, `territorios/`, `tipos-atencion/`, `subatenciones/`, `parametros/`, `items/`, `items/metas/`, `ajustes-metas/`, `solicitudes-autorizacion/`, `registros/`, `atenciones-sociales/`, `beneficiados/`, `compromisos/`, `vecinos/`, `juntas/`, `hitos/`, `ausencias/`, `felicitaciones/`, `reclamos/`, `informes-generados/`, `resumen-delegacion/`, `historial/` y `auditoria-recuperacion/`.
+- `CoordinadorApp` (`/coordinador/`): `periodos/`, `metas/`, `cargos-funciones/`, `ponderaciones/`, `informes/`, `tendencias/`, `tablero-personal/` y `solicitudes-autorizacion/`.
+- `DelegadoApp` (`/delegado/`): agenda colectiva, `resumen/`, `ausencias/` y `felicitaciones/`.
+- `FuncionarioApp` (`/funcionario/`): tablero personal, `actividades/`, `cumplimiento/`, `vecinos/`, `juntas/`, `atencion-social/`, `casos-sociales/`, `agenda_colectiva/` y `tubo-cartas/`.
+- `SupervisorApp` (`/supervisor/`): revisión de evidencias y actividad reciente de los funcionarios.
+- `VistaFApp` (`/consulta/`): consulta de solo lectura.
 
-Los cargos `Supervisor` y `Verificador` son distintos; ambos pueden ingresar al portal de supervisión sin que el sistema convierta o asigne automáticamente un cargo al otro. `Templates/base.html` es la plantilla compartida; los recursos estáticos se publican desde `static/`.
+`Templates/base.html` es la plantilla compartida y `static/css/sgr.css` la hoja de estilos institucional. El fondo con la ilustración de la ciudad se usa solo en la página de ingreso.
 
 ## Pruebas y comprobaciones
 
@@ -112,7 +124,9 @@ python manage.py makemigrations --check --dry-run
 python manage.py collectstatic --noinput
 ```
 
-La suite de esta rama cubre acceso, mantenedores y registros administrativos, permisos por rol, informes, autorizaciones, atención y contratos de migraciones. No ejecutes migraciones contra una base de producción como parte de estas comprobaciones.
+La suite cubre acceso, mantenedores, permisos por rol, informes, autorizaciones, atención social, períodos congelados, clasificación de actividades, activación de cuentas y flujo de cartas. No ejecutes migraciones contra una base de producción como parte de estas comprobaciones.
+
+El plan de pruebas en producción (64 casos, 61 de 66 criterios de aceptación cumplidos, 18 defectos registrados y 17 corregidos) está en el documento *Plan de Pruebas del SGR v1.1*.
 
 ### Vista previa del correo de recuperación
 
@@ -125,6 +139,39 @@ python manage.py shell -c "import tempfile; from pathlib import Path; from djang
 Abre la ruta impresa en un navegador. El correo real conserva la imagen CID. Este comando solo renderiza la plantilla y guarda un HTML temporal: no envía ningún correo.
 
 ## Despliegue en EC2
+
+### Instalación actual
+
+| Componente | Configuración |
+| --- | --- |
+| Servidor | AWS EC2, Amazon Linux |
+| Código | `/var/www/eva-backend`, clon de la rama `main` con su entorno virtual |
+| Variables | `/var/www/eva-backend/.env` (no versionado) |
+| Aplicación | Gunicorn como servicio systemd `gunicorn` (`config.wsgi`) |
+| Servidor web | Nginx (`/etc/nginx/conf.d/eva-backend.conf`, puerto 80): `/static/` desde `staticfiles/`, `/media/` desde `media/` y el resto hacia Gunicorn |
+| Base de datos | MariaDB (`DB_ENGINE=mysql`, InnoDB, modo estricto) |
+
+### Publicar una versión
+
+```bash
+cd /var/www/eva-backend
+git pull
+source venv/bin/activate          # o la ruta del entorno virtual del servidor
+pip install -r requirements.txt   # solo si cambió requirements.txt
+python manage.py migrate          # respaldar antes si hay migraciones
+python manage.py collectstatic --noinput   # si cambió CSS, JS o imágenes
+sudo systemctl restart gunicorn
+```
+
+Después de publicar, verifica el ingreso con cada cargo. Si cambió `sgr.css`, el navegador puede necesitar Ctrl+F5.
+
+Antes de una presentación o puesta en producción definitiva:
+
+- Confirma `DEBUG=False` y que `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` solo contienen los dominios reales (retira los subdominios `sslip.io` usados en las pruebas).
+- Publica el sitio con HTTPS y activa `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` y HSTS.
+- Programa respaldos de la base de datos y de `media/`.
+
+### Guía para una instalación nueva
 
 1. Prepara una instancia Linux con Python 3.12, Nginx, herramientas de compilación y dependencias de MySQL (`default-libmysqlclient-dev` en Ubuntu). Limita SSH en el grupo de seguridad a las IP administrativas y habilita HTTP/HTTPS según la configuración del proxy.
 2. Despliega la rama/revisión aprobada en un directorio de la instancia, crea el entorno virtual e instala dependencias:
@@ -170,8 +217,9 @@ grupo de Django asociado y sus permisos son permisos Django (`Group` y
 se requiere un comando manual separado para inicializar los grupos.
 
 La autorización conserva los accesos del cargo actual y concede acceso
-adicional si uno de los roles activos del usuario contiene el permiso de la
-vista. Un rol no revoca accesos heredados del cargo. El cargo `admin` o
+adicional si uno de los roles **activos** del usuario contiene el permiso de la
+vista. Un rol desactivado deja de otorgar permisos de inmediato. Un rol no
+revoca accesos heredados del cargo. El cargo `admin` o
 `administrador` mantiene acceso total; las cuentas superusuario también pueden
 acceder a las vistas protegidas aunque no tengan ese cargo. Los permisos
 adicionales respetan además los filtros de delegación y las reglas de negocio
@@ -187,51 +235,39 @@ eliminar; estas restricciones se aplican también en el servidor.
 
 ### Permiso y vistas protegidas
 
-El catálogo está definido en `config/permissions.py`. El chequeo de Django
-verifica que cada vista protegida por `cargo_required` tenga una asociación
-exacta con el catálogo. La tabla resume permisos de acceso a pantallas; las
-acciones de alta, edición y eliminación pueden tener permisos específicos
-adicionales en el catálogo.
+El catálogo está definido en `config/permissions.py` (133 permisos). El chequeo de Django verifica que cada vista protegida por `cargo_required` tenga una asociación exacta con el catálogo; si falta, la aplicación no inicia. La tabla resume los permisos de acceso a pantallas que aparecen en el menú; las acciones de alta, edición, eliminación y las llamadas AJAX tienen permisos específicos adicionales en el catálogo.
 
 | Módulo | Permiso | Vista protegida |
 |---|---|---|
-| Administración | `access_admin_dashboard` | `administracion:dashboard` |
 | Administración | `access_admin_users` | `administracion:home` |
 | Administración | `access_admin_parameters` | `administracion:parametros` |
 | Administración | `access_admin_delegations` | `administracion:delegaciones` |
+| Administración | `access_admin_territories` | `administracion:territorios` |
 | Administración | `access_admin_positions` | `administracion:cargos` |
 | Administración | `access_admin_functions` | `administracion:funciones` |
 | Administración | `access_admin_position_functions` | `administracion:cargos-funciones` |
-| Administración | `access_admin_catalog` | `administracion:catalogo` |
 | Administración | `access_admin_roles` | `administracion:roles` |
-| Administración | `access_admin_items` | `administracion:items` |
 | Administración | `access_admin_attention_types` | `administracion:tipos-atencion` |
 | Administración | `access_admin_subattentions` | `administracion:subatenciones` |
 | Administración | `access_admin_goals` | `administracion:metas` |
+| Administración | `manage_admin_goal_adjustments` | `administracion:ajustes-metas` |
+| Administración | `access_admin_generated_reports` | `administracion:informes-generados` |
+| Administración | `access_admin_delegation_summary` | `administracion:resumen-delegacion` |
 | Administración | `review_closed_period_authorizations` | `administracion:solicitudes-autorizacion` |
+| Administración | `access_admin_history` | `administracion:historial` |
+| Administración | `access_admin_password_audit` | `administracion:auditoria-recuperacion` |
+| Administración | `access_admin_beneficiados` | `administracion:beneficiados` |
+| Administración | `access_admin_neighbors` | `administracion:vecinos` |
+| Administración | `access_admin_neighborhood_associations` | `administracion:juntas` |
+| Administración | `access_admin_records` | `administracion:registros` |
+| Administración | `access_admin_social_attentions` | `administracion:atenciones-sociales` |
+| Administración | `access_admin_commitments` | `administracion:compromisos` |
 | Administración | `access_admin_absences` | `administracion:ausencias` |
 | Administración | `access_admin_congratulations` | `administracion:felicitaciones` |
 | Administración | `access_admin_complaints` | `administracion:reclamos` |
 | Administración | `access_admin_milestones` | `administracion:hitos` |
-| Administración | `access_admin_neighbors` | `administracion:vecinos` |
-| Administración | `access_admin_neighborhood_associations` | `administracion:juntas` |
-| Administración | `access_admin_generated_reports` | `administracion:informes-generados` |
-| Administración | `access_admin_delegation_summary` | `administracion:resumen-delegacion` |
-| Administración | `access_admin_records` | `administracion:registros` |
-| Administración | `access_admin_social_attentions` | `administracion:atenciones-sociales` |
-| Administración | `access_admin_commitments` | `administracion:compromisos` |
-| Administración | `manage_admin_goal_adjustments` | `administracion:ajustes-metas` |
-| Administración | `access_admin_history` | `administracion:historial` |
-| Administración | `access_admin_password_audit` | `administracion:auditoria-recuperacion` |
-| Funcionario | `access_employee_dashboard` | `funcionario:home` |
-| Funcionario | `manage_employee_compliance` | `funcionario:cumplimiento` |
-| Funcionario | `manage_social_care` | `funcionario:atencion_social` |
-| Funcionario | `search_social_applicants` | `funcionario:buscar_solicitantes` |
-| Funcionario | `view_social_subattentions` | `funcionario:subatenciones_tipo` |
-| Funcionario | `manage_collective_agenda` | `funcionario:agenda_colectiva` |
-| Supervisor / Verificador | `review_evidence` | `supervisor:home` |
-| Delegado | `manage_commitments` | `delegado:home` |
-| Delegado | `view_delegation_summary` | `delegado:resumen` |
+| Metas y seguimiento | `access_admin_items` | `administracion:items` |
+| Metas y seguimiento | `search_admin_items_ajax` | `administracion:buscar_items_ajax` |
 | Coordinador | `manage_periods` | `coordinador:home` |
 | Coordinador | `manage_coordinator_periods` | `coordinador:periodos` |
 | Coordinador | `manage_coordinator_goals` | `coordinador:metas` |
@@ -239,5 +275,21 @@ adicionales en el catálogo.
 | Coordinador | `view_coordinator_weights` | `coordinador:ponderaciones` |
 | Coordinador | `view_coordinator_reports` | `coordinador:informes` |
 | Coordinador | `view_coordinator_trends` | `coordinador:tendencias` |
+| Coordinador | `view_coordinator_personal` | `coordinador:personal` |
 | Coordinador | `request_closed_period_authorization` | `coordinador:solicitudes_autorizacion` |
+| Funcionario | `access_employee_dashboard` | `funcionario:home` |
+| Funcionario | `manage_employee_activities` | `funcionario:gestion_actividades` |
+| Funcionario | `manage_employee_compliance` | `funcionario:cumplimiento` |
+| Funcionario | `access_funcionario_vecinos` | `funcionario:vecinos` |
+| Funcionario | `access_funcionario_juntas` | `funcionario:juntas` |
+| Funcionario | `manage_social_care` | `funcionario:atencion_social` |
+| Funcionario | `search_social_applicants` | `funcionario:buscar_solicitantes_vista` |
+| Funcionario | `access_social_cases` | `funcionario:casos_sociales` |
+| Funcionario | `manage_collective_agenda` | `funcionario:agenda_colectiva` |
+| Funcionario | `manage_letter_tube` | `funcionario:tubo_cartas` |
+| Supervisor / Verificador | `review_evidence` | `supervisor:home` |
+| Delegado | `manage_commitments` | `delegado:home` |
+| Delegado | `manage_delegation_absences` | `delegado:ausencias` |
+| Delegado | `manage_delegation_congratulations` | `delegado:felicitaciones` |
+| Delegado | `view_delegation_summary` | `delegado:resumen` |
 | Consulta | `view_public_reports` | `vistaf:home` |

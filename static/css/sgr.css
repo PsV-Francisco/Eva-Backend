@@ -290,13 +290,7 @@ select[multiple], select[size] { min-height: 140px; height: auto; }
    ESTILOS ADAPTADOS PARA LOGIN INSTITUCIONAL LA SERENA
    ========================================================================== */
 
-/* Fondo completo con ilustración lineal de los edificios */
-.page-shell {
-  background-image: url('../img/fondo.png'); /* Reemplazar por tu archivo vectorial/imagen */
-  background-repeat: no-repeat;
-  background-position: center bottom;
-  background-size: contain;
-}
+/* El fondo con la ilustración se aplica solo en el login (login-page-container y login.html). */
 
 /* Envoltorio principal para centrar la tarjeta */
 .login-wrapper {
@@ -428,15 +422,9 @@ select[multiple], select[size] { min-height: 140px; height: auto; }
 .login-footer-link .auth-link:hover {
   color: var(--teal-dark);
 }
-/* 1. Ocultar el título/encabezado heredado del Dashboard */
-.page-heading,
-.page-title,
-.content-header {
-  display: none !important;
-}
+/* El título de página solo se oculta en el login (ver login.html). */
 
-/* 2. Configurar el contenedor principal para que ocupe exactamente el alto de la pantalla sin scroll */
-.page-shell,
+/* 2. Contenedor del login: ocupa el alto de la pantalla, sin scroll */
 .login-page-container {
   min-height: calc(100vh - 100px); /* Ajusta según el alto del header y footer */
   display: flex;
