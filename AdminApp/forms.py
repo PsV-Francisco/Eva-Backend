@@ -919,11 +919,15 @@ class DesempenoForm(BootstrapFormMixin, forms.ModelForm):
 
     class Meta:
         model = Desempeno
-        fields = ('usuario', 'item', 'periodo', 'meta', 'ponderacion')
+        fields = ('usuario', 'item', 'periodo', 'meta', 'ponderacion', 'observaciones')
         labels = {
             'usuario': 'Funcionario',
             'item': 'Ítem de medición',
             'periodo': 'Período',
+            'observaciones': 'Observaciones',
+        }
+        widgets = {
+            'observaciones': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Observaciones de la meta (opcional)'}),
         }
 
     def __init__(

@@ -457,7 +457,7 @@
               <select id="edit_solicitante_id" class="form-select">
                 <option value="">Seleccione un vecino (opcional)</option>
                 {% for v in vecinos %}
-                  <option value="{{ v.pk }}">{{ v.nombre }} {{ v.apellido|default_if_none:"" }}</option>
+                  <option value="{{ v.pk }}"{% if v.territorio_id %} data-territorio="{{ v.territorio_id }}"{% endif %}>{{ v.nombre }} {{ v.apellido|default_if_none:"" }}</option>
                 {% endfor %}
               </select>
             </div>
@@ -520,6 +520,19 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+  // Al elegir un vecino se completa su territorio, si pertenece a la delegación activa (HU-32.3).
+  [['id_solicitante', 'id_territorio'], ['edit_solicitante_id', 'edit_territorio_id']].forEach(([vecinoId, territorioId]) => {
+    const vecinoSelect = document.getElementById(vecinoId);
+    const territorioSelect = document.getElementById(territorioId);
+    if (!vecinoSelect || !territorioSelect) return;
+    vecinoSelect.addEventListener('change', () => {
+      const territorio = vecinoSelect.selectedOptions[0]?.dataset.territorio;
+      if (territorio && [...territorioSelect.options].some((option) => option.value === territorio)) {
+        territorioSelect.value = territorio;
+      }
+    });
+  });
+
   const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
 
   // Endpoints

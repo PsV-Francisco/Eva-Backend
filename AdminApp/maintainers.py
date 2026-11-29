@@ -313,6 +313,7 @@ SPECS = {
             ('Meta', 'meta'),
             ('Avance', 'avance'),
             ('Ponderación (%)', 'ponderacion'),
+            ('Observaciones', 'observaciones'),
         ),
         export_fields=(
             ('Correo electrónico', 'usuario__email'),
@@ -323,6 +324,7 @@ SPECS = {
             ('Meta', 'meta'),
             ('Avance', 'avance'),
             ('Ponderación (%)', 'ponderacion'),
+            ('Observaciones', 'observaciones'),
         ),
         ordering=('periodo__nombre', 'usuario__email', 'item__nombre'),
         status_field=None,

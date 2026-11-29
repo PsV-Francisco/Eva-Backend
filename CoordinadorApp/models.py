@@ -282,6 +282,7 @@ class Desempeno(models.Model):
 	avance = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 	ultimo_registro = models.DateField(null=True, blank=True)
 	periodo = models.ForeignKey(Periodo, on_delete=models.PROTECT, related_name='desempenos')
+	observaciones = models.TextField(blank=True, default='', db_column='OBSERVACIONES')
 
 	class Meta:
 		ordering = ['periodo', 'usuario', 'item']

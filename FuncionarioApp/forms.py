@@ -96,8 +96,19 @@ class TipoSubtipoFields:
         return cleaned_data
 
 
+class VecinoSelect(forms.Select):
+    """Agrega el territorio del vecino a cada opción para autocompletarlo en el formulario (HU-32.3)."""
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex=subindex, attrs=attrs)
+        vecino = getattr(value, 'instance', None)
+        if vecino is not None and vecino.territorio_id:
+            option['attrs']['data-territorio'] = vecino.territorio_id
+        return option
+
+
 class FuncionarioCompromisoForm(TipoSubtipoFields, BootstrapFormMixin, forms.ModelForm):
-    solicitante = forms.ModelChoiceField(queryset=Vecino.objects.filter(activo=True).order_by('nombre', 'apellido'),required=False,label='Solicitante (Vecino)',empty_label='Seleccione un vecino (opcional)',widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_solicitante'}))
+    solicitante = forms.ModelChoiceField(queryset=Vecino.objects.filter(activo=True).order_by('nombre', 'apellido'),required=False,label='Solicitante (Vecino)',empty_label='Seleccione un vecino (opcional)',widget=VecinoSelect(attrs={'class': 'form-select', 'id': 'id_solicitante'}))
     territorio = forms.ModelChoiceField(queryset=Territorio.objects.none(),required=False,label='Territorio',empty_label='Seleccione un territorio (opcional)',widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_territorio'}))
     tipo = forms.ModelChoiceField(queryset=Tipo.objects.filter(estado=Tipo.Estado.ACTIVADO).order_by('nombre'),required=False,label='Tipo',empty_label='Seleccione un tipo',widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_tipo'}))
     subtipo = forms.ModelChoiceField(queryset=Subtipo.objects.none(),required=False,label='Subtipo',empty_label='Seleccione un subtipo',widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_subtipo'}))

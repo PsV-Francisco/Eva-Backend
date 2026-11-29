@@ -550,7 +550,8 @@ def agenda_colectiva(request):
             return redirect(f"/funcionario/agenda_colectiva/?periodo={period.pk}")
         else:
             errores = '; '.join(
-                f"{campo}: {', '.join(msgs)}" for campo, msgs in form.errors.items()
+                (f"{form.fields[campo].label}: " if campo in form.fields else '') + ', '.join(msgs)
+                for campo, msgs in form.errors.items()
             )
             messages.error(request, f'No se pudo guardar el compromiso: {errores}')
 
