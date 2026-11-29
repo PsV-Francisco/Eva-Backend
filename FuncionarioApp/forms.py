@@ -186,7 +186,7 @@ class RegistroForm(TipoSubtipoFields, BootstrapFormMixin, forms.ModelForm):
         model = Registro
         fields = (
             'fecha', 'periodo', 'item', 'hito', 'vecino','descripcion', 'accion', 'contacto',
-            'telefono', 'incluir_en_agenda',
+            'telefono', 'incluir_en_agenda', 'clasificacion',
         )
         labels = {
             'fecha': 'Fecha de actividad',
@@ -198,12 +198,17 @@ class RegistroForm(TipoSubtipoFields, BootstrapFormMixin, forms.ModelForm):
             'telefono': 'Teléfono',
             'incluir_en_agenda': 'Relacionar con la agenda colectiva',
             'vecino' : 'Vecino',
+            'clasificacion': 'Clasificación',
         }
         widgets = {
             'fecha': forms.DateInput(attrs={'type': 'date'}),
             'accion': forms.Textarea(attrs={'rows': 3}),
             'contacto': forms.TextInput(attrs={'autocomplete': 'name', 'readonly': 'readonly', 'class': 'form-control bg-light'}),
             'telefono': forms.TextInput(attrs={'readonly': 'readonly', 'class': 'form-control bg-light'}),
+            'clasificacion': forms.Select(attrs={'class': 'form-select'}),
+        }
+        help_texts = {
+            'clasificacion': 'Solo la ejecución genera puntaje. Sin vecino (nombre y teléfono) la actividad tampoco puntúa.',
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -214,6 +219,7 @@ class RegistroForm(TipoSubtipoFields, BootstrapFormMixin, forms.ModelForm):
             self.instance.autor = user
         # Tipos y Subtipos
         _set_tipo_subtipo_choices(self, self.instance)
+        self.fields['clasificacion'].required = False
         periods = Periodo.objects.filter(estado=Periodo.Estado.ABIERTO)
         #Periodos
         if self.instance.pk and self.instance.periodo_id:
@@ -242,6 +248,10 @@ class RegistroForm(TipoSubtipoFields, BootstrapFormMixin, forms.ModelForm):
     def clean_evidencia(self):
         uploaded_file = self.cleaned_data.get('evidencia')
         return validate_evidence_file(uploaded_file) if uploaded_file else uploaded_file
+
+    def clean_clasificacion(self):
+        # Si no se envía, la actividad es una ejecución normal (HU-01).
+        return self.cleaned_data.get('clasificacion') or Registro.Clasificacion.EJECUCION
 
     def clean(self):
         cleaned_data = super().clean()

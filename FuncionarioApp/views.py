@@ -184,6 +184,8 @@ def _registro_snapshot(registro):
         'subtipo_id': registro.subtipo_id,
         'descripcion': registro.descripcion,
         'estado': registro.estado,
+        'clasificacion': registro.clasificacion,
+        'genera_puntaje': registro.genera_puntaje,
     }
 
 
@@ -357,6 +359,8 @@ def detalle_registro_json(request, registro_id):
         'accion': registro.accion or '',
         'estado': registro.estado,
         'incluir_en_agenda': registro.incluir_en_agenda,
+        'clasificacion': registro.clasificacion,
+        'genera_puntaje': registro.genera_puntaje,
         'item_id': registro.item_id,
         'item_nombre': registro.item.nombre if registro.item else '',
         'periodo_id': registro.periodo_id,
@@ -431,6 +435,7 @@ def editar_registro_ajax(request, registro_id):
     telefono = _texto(data, 'telefono') or None
     accion = _texto(data, 'accion')
     incluir_en_agenda = _texto(data, 'incluir_en_agenda').casefold() in {'true', '1', 'on', 'si', 'sí'}
+    clasificacion = _texto(data, 'clasificacion') or registro.clasificacion
     item_id = _texto(data, 'item_id')
     periodo_id = _texto(data, 'periodo_id')
     tipo_id = _texto(data, 'tipo_id')
@@ -451,6 +456,8 @@ def editar_registro_ajax(request, registro_id):
         return JsonResponse({'success': False, 'message': 'El subtipo debe pertenecer al tipo seleccionado.'}, status=400)
     if not item_id.isdecimal() or not Item.objects.filter(pk=item_id).exists():
         return JsonResponse({'success': False, 'message': 'Selecciona un ítem válido.'}, status=400)
+    if clasificacion not in Registro.Clasificacion.values:
+        return JsonResponse({'success': False, 'message': 'La clasificación seleccionada no es válida.'}, status=400)
 
     archivo = request.FILES.get('evidencia')
     if archivo:
@@ -466,6 +473,7 @@ def editar_registro_ajax(request, registro_id):
     registro.telefono = telefono
     registro.accion = accion
     registro.incluir_en_agenda = incluir_en_agenda
+    registro.clasificacion = clasificacion
     registro.item_id = int(item_id)
     registro.periodo = periodo
     registro.tipo_id = int(tipo_id)

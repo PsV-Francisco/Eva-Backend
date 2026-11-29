@@ -77,6 +77,12 @@
             <div class="form-text">{{ form.hito.help_text }}</div>
           </div>
 
+          <div class="col-md-8">
+            <label class="form-label" for="{{ form.clasificacion.id_for_label }}">Clasificación *</label>
+            {{ form.clasificacion }}
+            <div class="form-text">{{ form.clasificacion.help_text }}</div>
+          </div>
+
           <div class="col-md-4">
             <label class="form-label">Archivo de Evidencia (Opcional)</label>
             {{ form.evidencia }}
@@ -157,6 +163,7 @@
                 <span class="badge {% if reg.estado == 'validada' %}bg-success{% elif reg.estado == 'anulada' %}bg-danger{% elif reg.estado == 'observada' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
                   {{ reg.get_estado_display }}
                 </span>
+                {% if reg.genera_puntaje == 'NO' %}<div class="small text-muted mt-1">No genera puntaje{% if reg.motivo_sin_puntaje %} · {{ reg.motivo_sin_puntaje }}{% endif %}</div>{% endif %}
               </td>
               <td class="text-end">
                 {% if reg.editable %}
@@ -254,6 +261,14 @@
             <div class="col-md-12">
               <label class="form-label">Acción Realizada</label>
               <textarea class="form-control" id="edit-accion" rows="3"></textarea>
+            </div>
+
+            <div class="col-md-12">
+              <label class="form-label" for="edit-clasificacion">Clasificación *</label>
+              <select class="form-select" id="edit-clasificacion">
+                {% for value, label in form.fields.clasificacion.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+              <div class="form-text">{{ form.clasificacion.help_text }}</div>
             </div>
 
             <div class="col-md-12">
@@ -528,6 +543,7 @@ document.addEventListener('DOMContentLoaded', function() {
           document.getElementById('edit-telefono').value = data.telefono;
           document.getElementById('edit-accion').value = data.accion;
           document.getElementById('edit-incluir-agenda').checked = data.incluir_en_agenda;
+          document.getElementById('edit-clasificacion').value = data.clasificacion || 'ejecucion';
 
           seleccionarPrimeroEnSelect(document.getElementById('edit-periodo'), data.periodo_id, data.periodo_nombre);
           seleccionarPrimeroEnSelect(document.getElementById('edit-item'), data.item_id, data.item_nombre);
@@ -604,6 +620,7 @@ document.addEventListener('DOMContentLoaded', function() {
     formData.append('telefono', telefono);
     formData.append('accion', accion);
     formData.append('incluir_en_agenda', incluirAgenda);
+    formData.append('clasificacion', document.getElementById('edit-clasificacion').value);
     formData.append('item_id', itemId);
     formData.append('periodo_id', periodoId);
     formData.append('tipo_id', tipoId);

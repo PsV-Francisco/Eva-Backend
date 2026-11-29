@@ -25,7 +25,7 @@ from CoordinadorApp.models import Desempeno, Periodo, SolicitudAutorizacionPerio
 from CoordinadorApp.reporting import consolidated_report_csv_rows
 from CoordinadorApp.authorization_forms import AuthorizationRequestForm
 from CoordinadorApp.services import _authorization_snapshot, periodo_vigente
-from CoordinadorApp.services import (clasificar_umbral,consolidar_cumplimientos,resumen_cumplimiento,tendencias_cumplimiento,umbral_delegacion,parametros_periodo,ZERO)
+from CoordinadorApp.services import (clasificar_umbral,consolidar_cumplimientos,resumen_cumplimiento,tendencias_cumplimiento,umbral_delegacion,parametros_periodo,ZERO,mensaje_ponderaciones_incompletas)
 #Importaciones de Modelos Necesarios
 from DelegadoApp.models import Agenda
 from FuncionarioApp.models import Registro, Vecino
@@ -90,6 +90,9 @@ def _periods_view(request):
                     messages.error(request, 'Solo Coordinación puede cerrar períodos.')
                 elif periodo.estado == Periodo.Estado.CERRADO:
                     messages.info(request, 'El período ya está cerrado.')
+                elif mensaje_ponderaciones_incompletas(periodo):
+                    # HU-05.2: no se cierra un período con planificaciones inconsistentes.
+                    messages.error(request, mensaje_ponderaciones_incompletas(periodo))
                 else:
                     with transaction.atomic():
                         rules = parametros_periodo(periodo)

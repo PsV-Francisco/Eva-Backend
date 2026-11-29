@@ -1,5 +1,6 @@
 from config.delegations import active_delegation, authorized_delegations
 from config.permissions import (
+    roles_activos,
     PERMISSION_BY_VIEW,
     PERMISSION_CATALOG,
     can_access_permission,
@@ -132,12 +133,9 @@ def common_header(request):
     cargo = getattr(request.user, 'cargo', None)
     role = cargo.nombre if cargo else ''
     if not role:
-        roles = getattr(request.user, 'roles', None)
-        if roles is not None:
-            role_list = roles.all() if hasattr(roles, 'all') else roles
-            first_role = next(iter(role_list), None)
-            if first_role:
-                role = getattr(first_role, 'nombre', '')
+        first_role = next(iter(roles_activos(request.user)), None)
+        if first_role:
+            role = getattr(first_role, 'nombre', '')
 
     role_key = cargo_key_for_access(role) or role.strip().casefold()
     navigation = list(NAVIGATION_BY_CARGO.get(role_key, ()))

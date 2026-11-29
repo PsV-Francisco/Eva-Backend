@@ -38,4 +38,14 @@ class PeriodoForm(BootstrapFormMixin, forms.ModelForm):
                     'fecha_inicio',
                     'Las fechas se superponen con otro período configurado.',
                 )
+        # HU-05.2: cerrar desde el formulario exige la misma validación que el botón "Cerrar".
+        if (
+            self.instance.pk
+            and cleaned_data.get('estado') == Periodo.Estado.CERRADO
+            and self.instance.estado != Periodo.Estado.CERRADO
+        ):
+            from CoordinadorApp.services import mensaje_ponderaciones_incompletas
+            mensaje = mensaje_ponderaciones_incompletas(self.instance)
+            if mensaje:
+                self.add_error('estado', mensaje)
         return cleaned_data

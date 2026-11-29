@@ -107,6 +107,12 @@ class Registro(models.Model):
 		VALIDADA = 'validada', 'Validada'
 		OBSERVADA = 'observada', 'Observada'
 		ANULADA = 'anulada', 'Anulada'
+
+	# HU-01: solo la ejecución genera puntaje; las demás se guardan para trazabilidad.
+	class Clasificacion(models.TextChoices):
+		EJECUCION = 'ejecucion', 'Ejecución (genera puntaje)'
+		GESTION_PREVIA = 'gestion_previa', 'Gestión previa de coordinación (correos, invitaciones, llamados)'
+		OTRA_GESTION = 'otra_gestion', 'Otra gestión (el beneficiario es el delegado)'
 	codigo = models.UUIDField(default=uuid.uuid4, unique=True, editable=False,db_column='CODIGO')
 	fecha = models.DateField(db_column='FECHA')
 	item = models.ForeignKey('CoordinadorApp.Item',on_delete=models.PROTECT,db_column='ITEM',related_name='registros',)
@@ -127,6 +133,7 @@ class Registro(models.Model):
 	evidencia = models.ForeignKey('SupervisorApp.Evidencia',on_delete=models.SET_NULL,db_column='EVIDENCIA',related_name='registros',null=True,blank=True,verbose_name='Evidencia principal')
 	# HU-34: actividad realizada dentro de un hito territorial.
 	hito = models.ForeignKey('DelegadoApp.Hito',on_delete=models.SET_NULL,null=True,blank=True,db_column='HITO',related_name='actividades')
+	clasificacion = models.CharField(max_length=20, choices=Clasificacion.choices, default=Clasificacion.EJECUCION, db_column='CLASIFICACION')
 
 	class Meta:
 		ordering = ['-fecha', '-creado']
@@ -144,21 +151,34 @@ class Registro(models.Model):
 	def __str__(self):
 		return f'{self.codigo} - {self.descripcion}'
 
+	@property
+	def motivo_sin_puntaje(self):
+		"""Regla de HU-01.3/01.4/01.5 que deja la actividad sin puntaje, o '' si puede puntuar."""
+		if self.clasificacion == self.Clasificacion.GESTION_PREVIA:
+			return 'Gestión previa de coordinación'
+		if self.clasificacion == self.Clasificacion.OTRA_GESTION:
+			return 'Otra gestión (beneficiario delegado)'
+		if not self.vecino_id and not (self.contacto or '').strip() and not self.telefono:
+			return 'Sin nombre ni teléfono del vecino'
+		return ''
+
 	def clean(self):
 		super().clean()
 		validar_periodo_semanal_abierto(self.fecha)
-		if self.autor_id and self.fecha and self.estado != self.Estado.ANULADA:
+		# HU-01.6: el tope diario cuenta solo actividades puntuables.
+		if self.autor_id and self.fecha and self.estado != self.Estado.ANULADA and not self.motivo_sin_puntaje:
 			limite = limite_diario_actividades(self.autor)
 			existentes = (
 				type(self)
 				.objects.filter(autor_id=self.autor_id, fecha=self.fecha)
 				.exclude(estado=self.Estado.ANULADA)
+				.exclude(genera_puntaje__iexact='NO')
 				.exclude(pk=self.pk)
 				.count()
 			)
 			if existentes >= limite:
 				raise ValidationError({
-					'fecha': f'Has alcanzado el tope máximo de {limite} actividades registradas para el {self.fecha:%d/%m/%Y}.',
+					'fecha': f'Has alcanzado el tope máximo de {limite} actividades puntuables para el {self.fecha:%d/%m/%Y}. Las gestiones previas u otras gestiones no cuentan para este tope.',
 				})
 
 	def save(self, *args, **kwargs):
@@ -168,7 +188,10 @@ class Registro(models.Model):
 			).first()
 			if original_code and original_code != self.codigo:
 				raise ValueError('El código de registro es inmutable.')
-		if not self.genera_puntaje:
+		if self.motivo_sin_puntaje:
+			# Se conserva por trazabilidad, pero no suma al avance (HU-01.3, 01.4 y 01.5).
+			self.genera_puntaje = 'NO'
+		elif not self.genera_puntaje or (self.estado == self.Estado.PENDIENTE and self.genera_puntaje == 'NO'):
 			self.genera_puntaje = 'SI'
 		return super().save(*args, **kwargs)
 

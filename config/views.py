@@ -4,7 +4,7 @@ from django.views.decorators.http import require_GET
 from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
 
-from config.permissions import cargo_key_for_access
+from config.permissions import cargo_key_for_access, roles_activos
 
 import logging
 
@@ -219,25 +219,10 @@ def home_redirect(request):
     route_name = cargo_routes.get(cargo_key)
 
     if route_name is None:
-        roles = getattr(request.user, 'roles', None)
-        if roles is None and hasattr(request.user, 'usuariorol_set'):
-            roles = request.user.usuariorol_set.filter(
-                fecha_fin__isnull=True,
-            ).select_related('rol')
-            role_names = (
-                getattr(user_role.rol, 'nombre', '')
-                for user_role in roles
-            )
-        elif hasattr(roles, 'all'):
-            role_names = (
-                getattr(role, 'nombre', '')
-                for role in roles.all()
-            )
-        else:
-            role_names = (
-                getattr(role, 'nombre', '')
-                for role in (roles or ())
-            )
+        role_names = (
+            getattr(role, 'nombre', '')
+            for role in roles_activos(request.user)
+        )
 
         for role_name in role_names:
             route_name = cargo_routes.get(cargo_key_for_access(role_name))

@@ -35,6 +35,7 @@
         {% elif aten %}Atención social · Caso {{ aten.gestion_atencion.codigo|slice:':8' }}
         {% else %}Evidencia sin referencia{% endif %}
     </h3>
+    {% if reg and reg.motivo_sin_puntaje %}<p class="small text-muted mb-1">No genera puntaje: {{ reg.motivo_sin_puntaje }}</p>{% endif %}
     <p>
         {% if reg %}
         Funcionario: {{ reg.autor.get_full_name|default:reg.autor.email }} · Ítem: {{ reg.item }} · {{ reg.fecha|date:'d/m/Y' }}

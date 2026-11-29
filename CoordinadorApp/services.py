@@ -4,7 +4,7 @@ from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from AdminApp.audit import registrar_historial
 #Importación de Modelos
@@ -113,6 +113,38 @@ def validate_authorization_expiry(vence_en):
     if vence_en > maximum:
         return f'La autorización no puede superar {max_dias_autorizacion()} días.'
     return ''
+
+
+def _porcentaje(valor):
+    texto = f'{Decimal(valor):.2f}'.rstrip('0').rstrip('.')
+    return f'{texto} %'
+
+
+def ponderaciones_incompletas(periodo):
+    """Funcionarios con metas en el período cuya ponderación no suma exactamente 100 % (HU-05.2)."""
+    filas = (
+        Desempeno.objects.filter(periodo=periodo)
+        .values('usuario_id', 'usuario__nombre', 'usuario__email')
+        .annotate(total=Sum('ponderacion'))
+        .order_by('usuario__nombre', 'usuario__email')
+    )
+    return [
+        (fila['usuario__nombre'] or fila['usuario__email'], fila['total'] or Decimal('0'))
+        for fila in filas
+        if (fila['total'] or Decimal('0')) != Decimal('100')
+    ]
+
+
+def mensaje_ponderaciones_incompletas(periodo):
+    """Texto para bloquear el cierre del período si alguna planificación no suma 100 %; vacío si todo cuadra."""
+    pendientes = ponderaciones_incompletas(periodo)
+    if not pendientes:
+        return ''
+    detalle = ', '.join(f'{nombre} ({_porcentaje(total)})' for nombre, total in pendientes)
+    return (
+        'No se puede cerrar el período: la ponderación de cada funcionario debe sumar 100 %. '
+        f'Revisa: {detalle}.'
+    )
 
 
 def parametros_periodo(periodo=None):

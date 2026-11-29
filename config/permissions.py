@@ -458,6 +458,27 @@ def _is_matching_cargo(name, cargos):
     return cargo_key in accepted
 
 
+def roles_activos(user):
+    """Roles vigentes del usuario que están activos: un rol desactivado no da acceso (D-11)."""
+    roles = getattr(user, 'roles', None)
+    if roles is None and hasattr(user, 'usuariorol_set'):
+        return [
+            user_role.rol
+            for user_role in user.usuariorol_set.filter(
+                fecha_fin__isnull=True,
+            ).select_related('rol')
+            if (getattr(user_role.rol, 'estado', '') or '').strip().casefold() == 'activo'
+        ]
+    if hasattr(roles, 'filter'):
+        return list(roles.filter(estado__iexact='activo'))
+    if hasattr(roles, 'all'):
+        roles = roles.all()
+    return [
+        role for role in (roles or ())
+        if (getattr(role, 'estado', 'activo') or '').strip().casefold() == 'activo'
+    ]
+
+
 def has_cargo_access(user, cargos):
     if not user or not getattr(user, 'is_authenticated', False):
         return False
@@ -470,16 +491,7 @@ def has_cargo_access(user, cargos):
         if cargo_key_for_access(cargo_name) == 'admin':
             return True
 
-    roles = getattr(user, 'roles', None)
-    if roles is None and hasattr(user, 'usuariorol_set'):
-        roles = user.usuariorol_set.filter(
-            fecha_fin__isnull=True,
-        ).select_related('rol')
-        role_names = (getattr(user_role.rol, 'nombre', '') for user_role in roles)
-    elif hasattr(roles, 'all'):
-        role_names = (getattr(role, 'nombre', '') for role in roles.all())
-    else:
-        role_names = (getattr(role, 'nombre', '') for role in (roles or ()))
+    role_names = (getattr(role, 'nombre', '') for role in roles_activos(user))
 
     for r_name in role_names:
         if _is_matching_cargo(r_name, cargos):
@@ -512,8 +524,7 @@ def can_access_permission(user, codename, cargos=()):
 
     roles = getattr(user, 'roles', None)
     if roles is not None:
-        roles_list = roles.all() if hasattr(roles, 'all') else roles
-        for role in roles_list:
+        for role in roles_activos(user):
             raw_perms = getattr(role, 'permisos', '') or ''
             role_perms = {p.strip() for p in raw_perms.split(',') if p.strip()}
             if codename in role_perms:
