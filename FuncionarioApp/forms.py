@@ -232,7 +232,7 @@ class RegistroForm(TipoSubtipoFields, BootstrapFormMixin, forms.ModelForm):
         self.fields['item'].queryset = items.order_by('nombre')
         #Vecinos
         self.fields['vecino'].label_from_instance = (
-            lambda obj: f"{obj.nombre} {obj.apellido}".strip()
+            lambda obj: " ".join(filter(None, [obj.nombre, obj.apellido]))
         )
         #Hitos (HU-34): solo hitos operativos donde el funcionario es responsable
         hitos = Hito.objects.filter(estado=Hito.Estado.ABIERTO)

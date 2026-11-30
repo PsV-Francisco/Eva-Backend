@@ -288,7 +288,7 @@ LIST_SPECS = {
             ('Vecino', 'vecino__nombre'),
             ('Tipo', 'tipo__nombre'),
             ('Subtipo', 'subtipo__nombre'),
-            ('Gestión', 'gestion_atencion__numero_gestion'),
+            ('Gestión', 'gestion_atencion__nombre'),
             ('Resultado', 'resultado'),
         ),
         search_fields=(
@@ -1229,12 +1229,15 @@ def _registro_form(request, record_id=None):
             form.save_m2m()
             uploaded_file = form.cleaned_data.get('evidencia')
             if uploaded_file:
-                evidence = Evidencia(
+                # Evidencia ya no tiene autor ni asignarEvidencia(): se crea
+                # pendiente y se enlaza como evidencia principal.
+                evidence = Evidencia.objects.create(
                     archivo=uploaded_file,
-                    autor=request.user,
+                    tipo_archivo=(getattr(uploaded_file, 'content_type', '') or '')[:50],
+                    estado=Evidencia.Estado.PENDIENTE,
                 )
-                evidence.asignarEvidencia(registro=record)
-                evidence.save()
+                record.evidencia = evidence
+                record.save(update_fields=['evidencia'])
             registrar_historial(
                 actor=request.user,
                 action='Editar registro' if editing else 'Crear registro',
@@ -1289,16 +1292,11 @@ def _atencion_snapshot(atencion):
         'tipo_id': atencion.tipo_id,
         'subtipo_id': atencion.subtipo_id,
         'gestion_id': atencion.gestion_atencion_id,
-        'numero_gestion': atencion.gestion_atencion.numero_gestion,
+        'codigo_gestion': atencion.gestion_atencion.codigo,
         'fecha_gestion': atencion.gestion_atencion.fecha.isoformat(),
         'resultado': atencion.resultado,
         'observaciones': atencion.observaciones,
-        'evidencias': list(
-            atencion.gestion_atencion.evidencias.order_by('pk').values_list(
-                'pk',
-                flat=True,
-            ),
-        ),
+        'evidencias': [atencion.evidencia_id] if atencion.evidencia_id else [],
     }
 
 
@@ -1340,12 +1338,15 @@ def _atencion_social_form(request, record_id=None):
             gestion, atencion = form.save(autor=form.cleaned_data['autor'])
             uploaded_file = form.cleaned_data.get('evidencia')
             if uploaded_file:
-                evidence = Evidencia(
+                # Evidencia ya no tiene autor ni asignarEvidencia(): se crea
+                # pendiente y se enlaza como evidencia principal.
+                evidence = Evidencia.objects.create(
                     archivo=uploaded_file,
-                    autor=request.user,
+                    tipo_archivo=(getattr(uploaded_file, 'content_type', '') or '')[:50],
+                    estado=Evidencia.Estado.PENDIENTE,
                 )
-                evidence.asignarEvidencia(gestion_atencion=gestion)
-                evidence.save()
+                atencion.evidencia = evidence
+                atencion.save(update_fields=['evidencia'])
             registrar_historial(
                 actor=request.user,
                 action=(
@@ -1398,12 +1399,9 @@ def _compromiso_snapshot(compromiso):
                 flat=True,
             ),
         ),
-        'evidencias': list(
-            compromiso.evidencias_compromiso.order_by('pk').values_list(
-                'pk',
-                flat=True,
-            ),
-        ),
+        # La relación antigua evidencias_compromiso ya no existe: el
+        # compromiso guarda una sola evidencia principal.
+        'evidencias': [compromiso.evidencia_id] if compromiso.evidencia_id else [],
     }
 
 
@@ -1511,12 +1509,15 @@ def _compromiso_form(request, record_id=None):
                 )
             uploaded_file = form.cleaned_data.get('evidencia')
             if uploaded_file:
-                evidence = Evidencia(
+                # Evidencia ya no tiene autor ni asignarEvidencia(): se crea
+                # pendiente y se enlaza como evidencia principal.
+                evidence = Evidencia.objects.create(
                     archivo=uploaded_file,
-                    autor=request.user,
+                    tipo_archivo=(getattr(uploaded_file, 'content_type', '') or '')[:50],
+                    estado=Evidencia.Estado.PENDIENTE,
                 )
-                evidence.asignarEvidencia(compromiso=commitment)
-                evidence.save()
+                commitment.evidencia = evidence
+                commitment.save(update_fields=['evidencia'])
             registrar_historial(
                 actor=request.user,
                 action=(

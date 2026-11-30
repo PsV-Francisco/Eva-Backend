@@ -146,7 +146,10 @@ def home(request):
                 )
             messages.success(request, 'La revisión y decisión de ponderación quedaron registradas.')
         else:
-            messages.error(request, 'Selecciona una decisión válida y revisa la observación.')
+            if form.errors.get('observaciones'):
+                messages.error(request, 'Para rechazar o solicitar corrección debes escribir el motivo en el campo Observación.')
+            else:
+                messages.error(request, 'Selecciona una decisión válida y revisa la observación.')
         return redirect('supervisor:home')
 
     evidencias = _evidencias_visibles(request).filter(

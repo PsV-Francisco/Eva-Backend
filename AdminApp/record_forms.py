@@ -218,6 +218,12 @@ class AdminAtencionSocialForm(AtencionSocialForm):
 
 
 class AdminCompromisoForm(CompromisoForm):
+    class Meta(CompromisoForm.Meta):
+        # El archivo se sube aparte y la vista crea la Evidencia; si 'evidencia'
+        # quedara entre los campos del modelo, Django intentaría asignar el
+        # archivo directamente a la llave foránea.
+        fields = tuple(f for f in CompromisoForm.Meta.fields if f != 'evidencia')
+
     evidencia = forms.FileField(
         label='Archivo de evidencia',
         required=False,

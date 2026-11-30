@@ -63,7 +63,7 @@
                     {% for solicitante in solicitantes %}
                         <tr>
                             <td class="fw-semibold">{{ solicitante.nombre }}</td>
-                            <td>{{ solicitante.apellido }}</td>
+                            <td>{{ solicitante.apellido|default:'' }}</td>
                             <td>{{ solicitante.telefono|default:"—" }}</td>
                             <td>{{ solicitante.email|default:"—" }}</td>
                         </tr>

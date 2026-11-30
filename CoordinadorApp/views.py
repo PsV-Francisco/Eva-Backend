@@ -24,7 +24,7 @@ from CoordinadorApp.forms import PeriodoForm
 from CoordinadorApp.models import Desempeno, Periodo, SolicitudAutorizacionPeriodo
 from CoordinadorApp.reporting import consolidated_report_csv_rows
 from CoordinadorApp.authorization_forms import AuthorizationRequestForm
-from CoordinadorApp.services import _authorization_snapshot, periodo_vigente
+from CoordinadorApp.services import _authorization_snapshot, _conteo_actividades_puntaje, periodo_vigente
 from CoordinadorApp.services import (clasificar_umbral,consolidar_cumplimientos,resumen_cumplimiento,tendencias_cumplimiento,umbral_delegacion,parametros_periodo,ZERO,mensaje_ponderaciones_incompletas)
 #Importaciones de Modelos Necesarios
 from DelegadoApp.models import Agenda
@@ -487,14 +487,9 @@ def consolidated_report_rows(request):
     if period and user_ids:
         performances = Desempeno.objects.filter(periodo=period, usuario_id__in=user_ids,).select_related('item', 'periodo', 'usuario')
     performances = list(performances)
-    counts = {
-        (row['autor_id'], row['item_id'], row['periodo_id']): row['cantidad']
-        for row in Registro.objects.filter(autor_id__in=user_ids,periodo_id=period.pk if period else None,estado=Registro.Estado.VALIDADA,
-            evidencia__estado=Evidencia.Estado.APROBADA,
-        ).values('autor_id', 'item_id', 'periodo_id').annotate(
-            cantidad=Count('pk', distinct=True),)
-    
-    } if period and user_ids else {}
+    # Mismo conteo que el tablero del funcionario: solo actividades que generan
+    # puntaje (respetando el tope diario) más felicitaciones aprobadas.
+    counts = _conteo_actividades_puntaje(user_ids, {period.pk}) if period and user_ids else {}
     performances_by_user = defaultdict(list)
     for performance in performances:
         performances_by_user[performance.usuario_id].append(performance)

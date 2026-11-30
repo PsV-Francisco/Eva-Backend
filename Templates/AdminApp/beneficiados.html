@@ -40,7 +40,7 @@
                     <tbody>
                         {% for b in beneficiados %}
                         <tr>
-                            <td><strong>{{ b.nombre }} {{ b.apellido }}</strong></td>
+                            <td><strong>{{ b.nombre }} {{ b.apellido|default:'' }}</strong></td>
                             <td>{{ b.telefono }}</td>
                             <td>{{ b.email|default:"-" }}</td>
                             <td>

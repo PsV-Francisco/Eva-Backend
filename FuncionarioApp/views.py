@@ -1377,10 +1377,10 @@ def _junta_form(
     junta = get_object_or_404(queryset, pk=junta_id) if junta_id else None
     delegaciones = _delegaciones_para_junta(request)
     if junta:
-        delegaciones = (
-            delegaciones
-            | Delegacion.objects.filter(pk=junta.delegacion_id)
-        ).distinct()
+        # authorized_delegations() ya usa distinct(); no se puede unir con |.
+        delegaciones = Delegacion.objects.filter(
+            Q(pk__in=delegaciones.values('pk')) | Q(pk=junta.delegacion_id),
+        ).order_by('nombre')
     form = JuntaVecinoForm(
         request.POST or None,
         instance=junta,
