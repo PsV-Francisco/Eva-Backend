@@ -1,17 +1,55 @@
 {% extends 'base.html' %}
+{% block title %}Solicitudes de autorización | SGR{% endblock %}
+{% block page_title %}Solicitudes de autorización{% endblock %}
 {% block content %}
-<h1>Bandeja de autorizaciones</h1>
-{% for solicitud in solicitudes %}
-<article{% if solicitud.es_antigua %} class="solicitud-antigua"{% endif %}>
-  <strong>{{ solicitud.periodo }}</strong> — {{ solicitud.vecino }} — {{ solicitud.get_estado_display }}
-  {% if solicitud.es_antigua %}<strong> Pendiente por más de 3 días</strong>{% endif %}
-  <p>{{ solicitud.motivo }}</p>
-  {% if solicitud.estado == 'pendiente' %}
-  <form method="post">{% csrf_token %}<input type="hidden" name="solicitud_id" value="{{ solicitud.pk }}"><input type="hidden" name="action" value="aprobar"><input name="vence_en" type="datetime-local" required><textarea name="comentario" required placeholder="Comentario"></textarea><button type="submit">Aprobar</button></form>
-  <form method="post">{% csrf_token %}<input type="hidden" name="solicitud_id" value="{{ solicitud.pk }}"><input type="hidden" name="action" value="rechazar"><textarea name="comentario" required placeholder="Motivo del rechazo"></textarea><button type="submit">Rechazar</button></form>
-  {% elif solicitud.estado == 'aprobada' %}
-  <form method="post">{% csrf_token %}<input type="hidden" name="solicitud_id" value="{{ solicitud.pk }}"><input type="hidden" name="action" value="revocar"><textarea name="comentario" required placeholder="Motivo de la revocación"></textarea><button type="submit">Revocar</button></form>
-  {% endif %}
-</article>
-{% empty %}<p>No hay solicitudes.</p>{% endfor %}
+<div class="dashboard-layout">{% include 'includes/role_sidebar.html' %}<div class="dashboard-main">
+<section class="content-section">
+  <div class="section-head"><div><p class="eyebrow">PERÍODOS CERRADOS</p><h2>Bandeja de autorizaciones</h2><p class="section-note">Coordinación pide permiso para modificar metas de un período cerrado. Aprueba con una fecha de vencimiento, rechaza con un motivo o revoca una autorización vigente. Cada decisión queda en la bitácora.</p></div></div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Solicitud</th><th>Funcionarios</th><th>Motivo</th><th>Estado</th><th>Decisión</th></tr></thead>
+      <tbody>
+        {% for solicitud in solicitudes %}
+        <tr>
+          <td>
+            <strong>{{ solicitud.periodo.nombre }}</strong>
+            <div class="small">{% if solicitud.solicitante %}{{ solicitud.solicitante.get_full_name|default:solicitud.solicitante.email }}{% else %}Solicitante no registrado{% endif %}</div>
+            <div class="small" style="color: var(--muted);">{{ solicitud.creada_en|date:'d/m/Y H:i' }}</div>
+            {% if solicitud.es_antigua %}<span class="traffic-light traffic-ambar mt-1">Pendiente hace más de 3 días</span>{% endif %}
+          </td>
+          <td>{% for funcionario in solicitud.funcionarios.all %}{{ funcionario.get_full_name|default:funcionario.email }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+          <td>{{ solicitud.motivo }}</td>
+          <td>
+            <span class="traffic-light {% if solicitud.estado == 'aprobada' %}traffic-verde{% elif solicitud.estado == 'pendiente' %}traffic-ambar{% elif solicitud.estado == 'rechazada' or solicitud.estado == 'revocada' %}traffic-rojo{% else %}traffic-neutro{% endif %}">{{ solicitud.get_estado_display }}</span>
+            {% if solicitud.estado == 'aprobada' and solicitud.vence_en %}<div class="small" style="color: var(--muted);">Hasta {{ solicitud.vence_en|date:'d/m/Y H:i' }}</div>{% endif %}
+            {% if solicitud.comentario_aprobador %}<div class="small">{{ solicitud.comentario_aprobador }}</div>{% endif %}
+          </td>
+          <td style="min-width: 260px;">
+            {% if solicitud.estado == 'pendiente' %}
+            <form method="post" class="mb-2">{% csrf_token %}<input type="hidden" name="solicitud_id" value="{{ solicitud.pk }}"><input type="hidden" name="action" value="aprobar">
+              <label class="form-label small mb-1" for="vence-{{ solicitud.pk }}">Vigente hasta</label>
+              <input class="form-control form-control-sm mb-1" id="vence-{{ solicitud.pk }}" name="vence_en" type="datetime-local" required>
+              <textarea class="form-control form-control-sm mb-1" name="comentario" rows="2" required placeholder="Comentario de aprobación"></textarea>
+              <button class="btn btn-sm btn-primary" type="submit">Aprobar</button>
+            </form>
+            <form method="post">{% csrf_token %}<input type="hidden" name="solicitud_id" value="{{ solicitud.pk }}"><input type="hidden" name="action" value="rechazar">
+              <textarea class="form-control form-control-sm mb-1" name="comentario" rows="2" required placeholder="Motivo del rechazo"></textarea>
+              <button class="btn btn-sm btn-outline-secondary" type="submit">Rechazar</button>
+            </form>
+            {% elif solicitud.estado == 'aprobada' %}
+            <form method="post">{% csrf_token %}<input type="hidden" name="solicitud_id" value="{{ solicitud.pk }}"><input type="hidden" name="action" value="revocar">
+              <textarea class="form-control form-control-sm mb-1" name="comentario" rows="2" required placeholder="Motivo de la revocación"></textarea>
+              <button class="btn btn-sm btn-outline-secondary" type="submit">Revocar</button>
+            </form>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No hay solicitudes.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+</div></div>
 {% endblock %}

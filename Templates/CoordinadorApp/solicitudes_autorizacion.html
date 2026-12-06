@@ -1,13 +1,48 @@
 {% extends 'base.html' %}
+{% block title %}Solicitar autorización | SGR{% endblock %}
+{% block page_title %}Solicitudes para períodos cerrados{% endblock %}
 {% block content %}
-<h1>Solicitudes para períodos cerrados</h1>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Solicitar</button></form>
-<h2>Mis solicitudes</h2>
-{% for solicitud in solicitudes %}
-<article>
-  <strong>{{ solicitud.periodo }}</strong> — {{ solicitud.get_estado_display }}
-  <p>{{ solicitud.motivo }}</p>
-  {% if solicitud.estado == 'pendiente' %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancelar"><input type="hidden" name="solicitud_id" value="{{ solicitud.pk }}"><button type="submit">Cancelar</button></form>{% endif %}
-</article>
-{% empty %}<p>No tienes solicitudes.</p>{% endfor %}
+<div class="dashboard-layout">{% include 'includes/role_sidebar.html' %}<div class="dashboard-main">
+<section class="content-section">
+  <div class="section-head"><div><p class="eyebrow">PERÍODOS CERRADOS</p><h2>Solicitar autorización</h2><p class="section-note">Pide al Administrador permiso para modificar metas de un período cerrado. Indica qué funcionarios se verán afectados y el motivo.</p></div></div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+    <div class="row g-3">
+      {% for field in form %}
+      <div class="{% if field.name == 'motivo' %}col-12{% else %}col-md-6{% endif %}">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="small" style="color: var(--accent);">{{ error }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary mt-3" type="submit">Enviar solicitud</button>
+  </form>
+</section>
+
+<section class="content-section">
+  <div class="section-head"><div><p class="eyebrow">SEGUIMIENTO</p><h2>Mis solicitudes</h2></div></div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Período</th><th>Funcionarios</th><th>Motivo</th><th>Estado</th><th>Resolución</th><th></th></tr></thead>
+      <tbody>
+        {% for solicitud in solicitudes %}
+        <tr>
+          <td>{{ solicitud.periodo.nombre }}<div class="small" style="color: var(--muted);">{{ solicitud.creada_en|date:'d/m/Y H:i' }}</div></td>
+          <td>{% for funcionario in solicitud.funcionarios.all %}{{ funcionario.get_full_name|default:funcionario.email }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+          <td>{{ solicitud.motivo }}</td>
+          <td><span class="traffic-light {% if solicitud.estado == 'aprobada' %}traffic-verde{% elif solicitud.estado == 'pendiente' %}traffic-ambar{% elif solicitud.estado == 'rechazada' or solicitud.estado == 'revocada' %}traffic-rojo{% else %}traffic-neutro{% endif %}">{{ solicitud.get_estado_display }}</span></td>
+          <td>{% if solicitud.comentario_aprobador %}{{ solicitud.comentario_aprobador }}{% if solicitud.vence_en and solicitud.estado == 'aprobada' %}<div class="small" style="color: var(--muted);">Vigente hasta {{ solicitud.vence_en|date:'d/m/Y H:i' }}</div>{% endif %}{% else %}—{% endif %}</td>
+          <td>{% if solicitud.estado == 'pendiente' %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancelar"><input type="hidden" name="solicitud_id" value="{{ solicitud.pk }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Cancelar</button></form>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No tienes solicitudes.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+</div></div>
 {% endblock %}

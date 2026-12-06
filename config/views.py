@@ -128,7 +128,13 @@ def manual(request, role=None):
         raise PermissionDenied
 
     manual_data = MANUALS[role_key]
+    # El menú lateral del manual muestra las mismas pantallas que el actor ve en sus módulos.
+    sidebar_modules = () if is_admin else tuple(
+        {'label': name, 'url_name': url_name}
+        for _section, name, url_name, _description in manual_data['pantallas']
+    )
     return render(request, 'config/manual.html', {
+        'sidebar_modules': sidebar_modules,
         'manual': manual_data,
         'screens': _manual_screens(manual_data),
         'ingreso': MANUAL_INGRESO,

@@ -1504,7 +1504,7 @@ def solicitudes_autorizacion(request):
                 return redirect('administracion:solicitudes-autorizacion')
             messages.error(request, 'La revocación requiere un comentario.')
     solicitudes = SolicitudAutorizacionPeriodo.objects.select_related(
-        'periodo', 'vecino', 'aprobador',
+        'periodo', 'solicitante', 'aprobador',
     ).prefetch_related('funcionarios')
     now = timezone.now()
     for solicitud in solicitudes:

@@ -20,7 +20,7 @@ document.querySelectorAll('form[data-planificacion]').forEach(function (form) {
     var sum = 0;
     form.querySelectorAll('[data-peso]').forEach(function (input) { sum += parseFloat(input.value.replace(',', '.')) || 0; });
     total.textContent = sum.toFixed(2);
-    total.style.color = Math.abs(sum - 100) < 0.005 ? '' : '#b42318';
+    total.style.color = Math.abs(sum - 100) < 0.005 ? '' : 'var(--accent)';
   };
   form.addEventListener('input', update);
 });

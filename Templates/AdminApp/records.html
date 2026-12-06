@@ -52,7 +52,7 @@
                 {% for value in row.values %}<td>{{ value|default:'—' }}</td>{% endfor %}
                 {% if spec.edit_route %}
                   <td>
-                    <a class="btn btn-sm btn-outline-primary" href="{% url spec.edit_route row.object.pk %}?delegacion={{ selected_delegation }}">Editar</a>
+                    {% if row.locked_reason %}<span class="traffic-light traffic-neutro" title="{{ row.locked_reason }}">Solo lectura</span>{% else %}<a class="btn btn-sm btn-outline-primary" href="{% url spec.edit_route row.object.pk %}?delegacion={{ selected_delegation }}">Editar</a>{% endif %}
                   </td>
                 {% endif %}
               </tr>

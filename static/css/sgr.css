@@ -83,6 +83,7 @@ h1, h2, h3 { font-family: Arial, Helvetica, sans-serif; letter-spacing: 0; }
 .traffic-verde { background: #d8f1e5; color: #176641; }
 .traffic-ambar { background: #fff0c2; color: #795600; }
 .traffic-rojo { background: #f9dadd; color: #8d1f2b; }
+.traffic-neutro { background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
 .evidence-preview { display: block; max-width: min(100%, 640px); max-height: 420px; margin: .75rem 0; border: 1px solid var(--line); background: white; }
 .evidence-preview-image { width: auto; height: auto; object-fit: contain; }
 .status-dot { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; }

@@ -73,3 +73,11 @@ class ManualTests(TestCase):
             for screen in response.context['screens']:
                 status = self.client.get(screen['url']).status_code
                 self.assertEqual(status, 200, f'{cargo}: {screen["name"]} ({screen["url"]}) -> {status}')
+
+    def test_menu_lateral_del_manual_muestra_las_pantallas_del_actor(self):
+        self.client.force_login(self.users['Funcionario'])
+
+        response = self.client.get(reverse('manual'))
+
+        for url in ('funcionario:juntas', 'funcionario:vecinos', 'funcionario:tubo_cartas'):
+            self.assertContains(response, f'href="{reverse(url)}"')

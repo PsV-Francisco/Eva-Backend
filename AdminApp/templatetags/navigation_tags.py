@@ -44,13 +44,14 @@ def _section_for(label, url_name):
     } or 'informe' in normalized_label or 'reporte' in normalized_label:
         return 'informes'
     if route in {
+        'administracion:territorios',
         'administracion:vecinos',
         'administracion:juntas',
         'administracion:hitos',
         'funcionario:vecinos',
         'funcionario:vecino_nuevo',
         'funcionario:juntas',
-    } or any(term in normalized_label for term in ('vecino', 'junta', 'hito')):
+    } or any(term in normalized_label for term in ('territorio', 'vecino', 'junta', 'hito')):
         return 'territorio'
     if (
         route == 'administracion:home'
@@ -130,6 +131,9 @@ def sidebar_sections(primary_navigation, primary_navigation_urls, sidebar_module
         if not label:
             return
         if url_name and url_name in seen_urls and not is_primary:
+            return
+        if url_name and 'ajax' in url_name.casefold():
+            # Endpoints internos (búsquedas AJAX): no son pantallas del menú.
             return
         definition = PERMISSION_BY_VIEW.get(url_name)
         if definition and not can_access_permission(

@@ -122,14 +122,14 @@
               <td>{{ junta.numero_rpj }}</td>
               <td>{{ junta.delegacion.nombre }}</td>
               <td>ID: {{ junta.territorio.pk }} - {{ junta.territorio.nombre }}</td>
-              <td><span class="badge {% if junta.activa %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ junta.get_estado_display }}</span></td>
+              <td><span class="traffic-light {% if junta.activa %}traffic-verde{% else %}traffic-neutro{% endif %}">{{ junta.get_estado_display }}</span></td>
               <td class="text-end">
                 <button class="btn btn-sm btn-outline-primary btn-editar-junta" data-id="{{ junta.pk }}">
                   Editar
                 </button>
                 <form method="post" action="{% url 'funcionario:junta_desactivar' junta.pk %}" class="d-inline">
                   {% csrf_token %}
-                  <button type="submit" class="btn btn-sm {% if junta.activa %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                  <button type="submit" class="btn btn-sm {% if junta.activa %}btn-outline-primary{% else %}btn-outline-secondary{% endif %}">
                     {% if junta.activa %}Desactivar{% else %}Activar{% endif %}
                   </button>
                 </form>

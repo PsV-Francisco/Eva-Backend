@@ -21,9 +21,9 @@
         <div class="col-md-6">
           <div class="card h-100 shadow-sm border-0">
             <div class="card-body">
-              <span class="badge text-bg-primary mb-2">{{ manual.label }}</span>
+              <span class="badge mb-2" style="background: var(--accent);">{{ manual.label }}</span>
               <h3 class="h5 mb-1">{{ manual.label }}</h3>
-              <p class="small text-muted mb-2">{{ manual.incluye }}</p>
+              <p class="small mb-2" style="color: var(--muted);">{{ manual.incluye }}</p>
               <p class="mb-3">{{ manual.summary }}</p>
               <a class="btn btn-primary" href="{% url 'manual_role' role=manual.key %}">Abrir manual</a>
             </div>

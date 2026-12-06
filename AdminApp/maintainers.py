@@ -629,7 +629,6 @@ def _maintainer_context(
     query = request.GET.get('q', '').strip()
     status = request.GET.get('estado', '')
     return {
-        'sgr_role': 'Administración',
         'sgr_role': sgr_role or 'Administraci\u00f3n',
         'maintainer_title': spec.title,
         'form': form,

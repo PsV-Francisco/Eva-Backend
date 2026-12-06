@@ -221,6 +221,14 @@ class SolicitudAutorizacionPeriodo(models.Model):
         verbose_name='Vecino', 
         db_column='VECINO'
     )
+	# Usuario (Coordinación) que pide la autorización.
+	solicitante = models.ForeignKey(
+		settings.AUTH_USER_MODEL,
+		on_delete=models.PROTECT,
+		null=True,
+		blank=True,
+		related_name='autorizaciones_periodo_solicitadas',
+	)
 	aprobador = models.ForeignKey(
 		settings.AUTH_USER_MODEL,
 		on_delete=models.PROTECT,
@@ -251,7 +259,8 @@ class SolicitudAutorizacionPeriodo(models.Model):
 		ordering = ['-creada_en']
 
 	def __str__(self):
-		return f'Autorización de {self.periodo} solicitada por {self.vecino}'
+		solicitante = self.solicitante.get_full_name() or self.solicitante.email if self.solicitante else 'sin solicitante'
+		return f'Autorización de {self.periodo} solicitada por {solicitante}'
 
 
 #Modelo : PeriodoSemana (OK)

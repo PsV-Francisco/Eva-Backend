@@ -502,6 +502,7 @@ def _record_list(request, spec):
                 _column_value(record, field)
                 for _, field in spec.columns
             ],
+            'locked_reason': _record_lock_reason(spec, record),
         }
         for record in page_obj.object_list
     ]
@@ -730,6 +731,19 @@ def _related_form_kwargs(spec, request):
             'periodo',
         ).order_by('-fecha', '-creado'),
     }
+
+
+def _record_lock_reason(spec, record):
+    """Motivo por el que un registro es de solo lectura (no se muestra "Editar" si no se puede editar)."""
+    period = getattr(record, 'periodo', None)
+    if spec.key == 'compromisos':
+        agenda = getattr(record, 'agenda', None)
+        period = getattr(agenda, 'periodo', None)
+        if getattr(record, 'evidencia_id', None):
+            return 'Tiene evidencia asociada'
+    if spec.key in {'compromisos', 'felicitaciones', 'reclamos'} and period is not None and period.estado != 'abierto':
+        return 'Período cerrado'
+    return ''
 
 
 def _related_record_snapshot(spec, record):

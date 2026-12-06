@@ -109,9 +109,9 @@
                 <li><a href="#reglas">Reglas del sistema</a></li>
                 <li><a href="#preguntas">Preguntas frecuentes</a></li>
               </ol>
-              <div class="border rounded p-3 bg-light">
+              <div class="rounded p-3" style="background: var(--paper); border: 1px solid var(--line);">
                 <p class="mb-1"><strong>¿Necesitas ayuda?</strong></p>
-                <small class="text-muted">Si una pantalla no aparece en tu menú o ves un dato incorrecto, contacta al Administrador del sistema de tu municipalidad.</small>
+                <small style="color: var(--muted);">Si una pantalla no aparece en tu menú o ves un dato incorrecto, contacta al Administrador del sistema de tu municipalidad.</small>
               </div>
             </div>
           </div>
@@ -122,6 +122,8 @@
 </div>
 
 <style>
+.dashboard-main .card a { color: var(--accent); }
+.dashboard-main .card a:hover { color: var(--teal-dark); }
 @media print {
   body { background: #fff; }
   .topbar, .role-sidebar, .btn, .date-chip, .site-footer, .navbar, form, .alert, .pagination, .col-lg-4 { display: none !important; }

@@ -84,11 +84,7 @@
 
               <!-- 4. AUTOR -->
               <td>
-                {% if atencion.autor.first_name or atencion.autor.last_name %}
-                  {{ atencion.autor.first_name }} {{ atencion.autor.last_name }}
-                {% else %}
-                  {{ atencion.autor.username }}
-                {% endif %}
+                {{ atencion.autor.get_full_name|default:atencion.autor.email }}
               </td>
 
               <!-- 5. VECINO -->
@@ -446,4 +442,4 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
-{% endblock %}
+{% endblock %}

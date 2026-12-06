@@ -121,7 +121,7 @@
                     <td>{{ row.promedio_avance_real|floatformat:2 }} %</td>
                     <td>{{ row.porcentaje_sobre_umbral|floatformat:2 }} %</td>
                     <td>{{ row.funcionarios_sin_items }}</td>
-                    <td>{% if row.congelado %}<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Congelados (umbral {{ row.umbral|floatformat:0 }} %)</span>{% else %}<span class="badge bg-success-subtle text-success border border-success-subtle">En curso</span>{% endif %}</td>
+                    <td>{% if row.congelado %}<span class="traffic-light traffic-neutro">Congelados (umbral {{ row.umbral|floatformat:0 }} %)</span>{% else %}<span class="traffic-light traffic-verde">En curso</span>{% endif %}</td>
                 </tr>
                 {% empty %}
                 <tr><td colspan="6">{{ empty_message|default:'No hay períodos con datos para mostrar.' }}</td></tr>
@@ -138,7 +138,7 @@
             <h2>{{ periodo_analisis.nombre }}</h2>
             <p class="section-note">Del {{ periodo_analisis.fecha_inicio|date:'d/m/Y' }} al {{ periodo_analisis.fecha_fin|date:'d/m/Y' }} · Semáforo rojo {{ reglas_analisis.rojo|floatformat:0 }} % · ámbar {{ reglas_analisis.ambar|floatformat:0 }} % · tope {{ reglas_analisis.tope|floatformat:0 }} % · umbral {{ reglas_analisis.delegacion|floatformat:0 }} %</p>
         </div>
-        {% if congelado %}<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Cerrado · resultados congelados</span>{% else %}<span class="badge bg-success-subtle text-success border border-success-subtle">Abierto · en curso</span>{% endif %}
+        {% if congelado %}<span class="traffic-light traffic-neutro">Cerrado · resultados congelados</span>{% else %}<span class="traffic-light traffic-verde">Abierto · en curso</span>{% endif %}
     </div>
     {% if congelado %}<p role="status">Este trimestre está cerrado: sus actividades, evidencias, metas y reclamos son de solo lectura, y se evalúa con las reglas vigentes al momento del cierre.</p>{% endif %}
 
@@ -223,7 +223,7 @@
                     <td>{{ fila.summary.avance_real|floatformat:2 }} %</td>
                     <td>{{ fila.summary.avance_esperado|floatformat:2 }} %</td>
                     <td>{{ fila.ultimo_registro|date:'d/m/Y'|default:'—' }}</td>
-                    <td>{% if fila.clasificacion == 'sobre' %}<span class="badge bg-success-subtle text-success border border-success-subtle">Sobre</span>{% else %}<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Bajo</span>{% endif %}</td>
+                    <td>{% if fila.clasificacion == 'sobre' %}<span class="traffic-light traffic-verde">Sobre</span>{% else %}<span class="traffic-light traffic-rojo">Bajo</span>{% endif %}</td>
                     <td><a class="btn btn-sm btn-outline-primary" href="?{{ analisis_qs }}&amp;cargo={{ selected_cargo }}&amp;funcionario={{ fila.usuario.pk }}#detalle-funcionario">Ver detalle</a></td>
                 </tr>
                 {% endfor %}
