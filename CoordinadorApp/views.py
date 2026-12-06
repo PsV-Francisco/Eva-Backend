@@ -804,7 +804,8 @@ def _analisis_trimestre(request, users, parsed_filters):
     raw_period = request.GET.get('trimestre', '')
     periodo = periodos.filter(pk=raw_period).first() if raw_period.isdecimal() else None
     if periodo is None:
-        periodo = periodos.filter(estado=Periodo.Estado.ABIERTO).first() or periodos.first()
+        # Por defecto, el trimestre en curso (no uno futuro sin datos).
+        periodo = periodo_vigente(periodos)
     vista = 'mensual' if request.GET.get('vista') == 'mensual' else 'semanal'
     if periodo is None:
         return {'periodos_analisis': periodos, 'vista': vista}

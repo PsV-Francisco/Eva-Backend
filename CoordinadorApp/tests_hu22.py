@@ -118,3 +118,13 @@ class AnalisisTrimestralTests(TestCase):
 
         with self.assertRaises(Exception):
             self.meta_ana.save()
+
+    def test_por_defecto_analiza_el_trimestre_en_curso_y_no_uno_futuro(self):
+        Periodo.objects.create(
+            nombre='Futuro', fecha_inicio=date(2099, 1, 1), fecha_fin=date(2099, 3, 31),
+            estado=Periodo.Estado.ABIERTO,
+        )
+
+        response = self.client.get(reverse('coordinador:tendencias'))
+
+        self.assertEqual(response.context['periodo_analisis'], self.periodo)
