@@ -12,9 +12,9 @@
           <p class="eyebrow">CENTRO DE AYUDA</p>
           <h2>Manuales por tipo de usuario</h2>
         </div>
-        <button class="btn btn-outline-primary" type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
+        <button class="btn btn-outline-primary" type="button" onclick="window.print()">Imprimir / PDF</button>
       </div>
-      <p class="section-note">Seleccione el perfil para abrir el manual que corresponde al uso del sistema.</p>
+      <p class="section-note">Hay un manual por cada actor del sistema. Cada usuario ve directamente el suyo desde "Manual / Ayuda"; el Administrador puede abrir todos.</p>
 
       <div class="row g-3">
         {% for manual in manuals %}
@@ -22,7 +22,8 @@
           <div class="card h-100 shadow-sm border-0">
             <div class="card-body">
               <span class="badge text-bg-primary mb-2">{{ manual.label }}</span>
-              <h3 class="h5 mb-3">{{ manual.label }}</h3>
+              <h3 class="h5 mb-1">{{ manual.label }}</h3>
+              <p class="small text-muted mb-2">{{ manual.incluye }}</p>
               <p class="mb-3">{{ manual.summary }}</p>
               <a class="btn btn-primary" href="{% url 'manual_role' role=manual.key %}">Abrir manual</a>
             </div>

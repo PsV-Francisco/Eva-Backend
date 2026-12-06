@@ -9,80 +9,87 @@
     <section class="content-section">
       <div class="section-head align-items-center">
         <div>
-          <p class="eyebrow">PERFIL</p>
+          <p class="eyebrow">MANUAL DE USUARIO</p>
           <h2>{{ manual.label }}</h2>
+          <p class="section-note mb-0">{{ manual.incluye }}</p>
         </div>
         <div class="d-flex gap-2 flex-wrap">
-          {% if is_admin %}<a class="btn btn-outline-secondary" href="{% url 'manual' %}">Volver a manual general</a>{% endif %}
+          {% if is_admin %}<a class="btn btn-outline-secondary" href="{% url 'manual' %}">Ver todos los manuales</a>{% endif %}
           <button class="btn btn-primary" type="button" onclick="window.print()">Imprimir / PDF</button>
         </div>
       </div>
 
-      <div class="alert alert-light border mb-4">
-        <strong>Descripción general:</strong> {{ manual.summary }}
-      </div>
-
       <div class="row g-4">
         <div class="col-lg-8">
-          <article class="card mb-4 shadow-sm border-0">
+          <article class="card mb-4 shadow-sm border-0" id="perfil">
             <div class="card-body">
               <h3 class="h5">¿Para qué sirve este perfil?</h3>
-              <p>{{ manual.summary }}</p>
+              <p class="mb-0">{{ manual.summary }}</p>
             </div>
           </article>
 
-          <article class="card mb-4 shadow-sm border-0">
+          <article class="card mb-4 shadow-sm border-0" id="ingreso">
             <div class="card-body">
-              <h3 class="h5">1. Inicio de sesión y recuperación de contraseña</h3>
-              <ol>
-                <li>Ingresa a la pantalla de inicio del sistema y usa tu correo electrónico.</li>
-                <li>Completa la contraseña asignada para la cuenta o solicita recuperación de acceso desde la opción de “Recuperar contraseña”.</li>
-                <li>Si el sistema emitió un código o enlace de recuperación, sigue el flujo vigente de recuperación y confirma la nueva contraseña.</li>
+              <h3 class="h5">1. {{ ingreso.titulo }}</h3>
+              <ol class="mb-0">
+                {% for paso in ingreso.pasos %}<li>{{ paso }}</li>{% endfor %}
               </ol>
             </div>
           </article>
 
-          <article class="card mb-4 shadow-sm border-0">
+          <article class="card mb-4 shadow-sm border-0" id="pantallas">
             <div class="card-body">
-              <h3 class="h5">2. Pantallas a las que tiene acceso</h3>
-              <ul>
-                {% for item in manual.screens %}
-                <li>{{ item }}</li>
-                {% endfor %}
+              <h3 class="h5">2. Pantallas de tu menú</h3>
+              <p>Están en el menú lateral, agrupadas por sección. Haz clic en el nombre para abrirlas.</p>
+              <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                  <thead><tr><th>Sección del menú</th><th>Pantalla</th><th>Para qué sirve</th></tr></thead>
+                  <tbody>
+                    {% for screen in screens %}
+                    <tr>
+                      <td>{{ screen.section }}</td>
+                      <td>{% if screen.url %}<a href="{{ screen.url }}">{{ screen.name }}</a>{% else %}{{ screen.name }}{% endif %}</td>
+                      <td>{{ screen.description }}</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+
+          <article class="card mb-4 shadow-sm border-0" id="tareas">
+            <div class="card-body">
+              <h3 class="h5">3. Tareas paso a paso</h3>
+              {% for tarea in manual.tareas %}
+              <div class="{% if not forloop.last %}mb-4{% endif %}" id="tarea-{{ forloop.counter }}">
+                <h4 class="h6 fw-bold">3.{{ forloop.counter }} {{ tarea.titulo }}</h4>
+                <ol class="mb-0">
+                  {% for paso in tarea.pasos %}<li>{{ paso }}</li>{% endfor %}
+                </ol>
+              </div>
+              {% endfor %}
+            </div>
+          </article>
+
+          <article class="card mb-4 shadow-sm border-0" id="reglas">
+            <div class="card-body">
+              <h3 class="h5">4. Reglas que aplica el sistema</h3>
+              <ul class="mb-0">
+                {% for rule in manual.reglas %}<li>{{ rule }}</li>{% endfor %}
               </ul>
             </div>
           </article>
 
-          <article class="card mb-4 shadow-sm border-0">
-            <div class="card-body">
-              <h3 class="h5">3. Tareas principales</h3>
-              <ol>
-                {% for step in manual.steps %}
-                <li>{{ step|slice:'3:' }}</li>
-                {% endfor %}
-              </ol>
-            </div>
-          </article>
-
-          <article class="card mb-4 shadow-sm border-0">
-            <div class="card-body">
-              <h3 class="h5">4. Reglas importantes</h3>
-              <ul>
-                {% for rule in manual.rules %}
-                <li>{{ rule }}</li>
-                {% endfor %}
-              </ul>
-            </div>
-          </article>
-
-          <article class="card mb-4 shadow-sm border-0">
+          <article class="card mb-4 shadow-sm border-0" id="preguntas">
             <div class="card-body">
               <h3 class="h5">5. Preguntas frecuentes</h3>
-              <ul>
-                {% for item in manual.faq %}
-                <li>{{ item }}</li>
+              <dl class="mb-0">
+                {% for pregunta, respuesta in manual.faq %}
+                <dt>{{ pregunta }}</dt>
+                <dd class="{% if not forloop.last %}mb-3{% else %}mb-0{% endif %}">{{ respuesta }}</dd>
                 {% endfor %}
-              </ul>
+              </dl>
             </div>
           </article>
         </div>
@@ -90,12 +97,21 @@
         <div class="col-lg-4">
           <div class="card shadow-sm border-0 sticky-top" style="top: 1rem;">
             <div class="card-body">
-              <h3 class="h5">Resumen del perfil</h3>
-              <p class="mb-2"><strong>Perfil:</strong> {{ manual.label }}</p>
-              <p class="mb-2"><strong>Tipo de acceso:</strong> {% if is_admin %}Administrador general{% else %}Usuario del sistema{% endif %}</p>
-              <p class="mb-3"><strong>Nota:</strong> Este manual está basado en las pantallas y reglas implementadas en el código vigente.</p>
+              <h3 class="h5">Contenido</h3>
+              <ol class="mb-3">
+                <li><a href="#ingreso">Ingreso y contraseña</a></li>
+                <li><a href="#pantallas">Pantallas de tu menú</a></li>
+                <li><a href="#tareas">Tareas paso a paso</a>
+                  <ul>
+                    {% for tarea in manual.tareas %}<li><a href="#tarea-{{ forloop.counter }}">{{ tarea.titulo }}</a></li>{% endfor %}
+                  </ul>
+                </li>
+                <li><a href="#reglas">Reglas del sistema</a></li>
+                <li><a href="#preguntas">Preguntas frecuentes</a></li>
+              </ol>
               <div class="border rounded p-3 bg-light">
-                <small class="text-muted">{{ manual.screenshot }}</small>
+                <p class="mb-1"><strong>¿Necesitas ayuda?</strong></p>
+                <small class="text-muted">Si una pantalla no aparece en tu menú o ves un dato incorrecto, contacta al Administrador del sistema de tu municipalidad.</small>
               </div>
             </div>
           </div>
@@ -108,10 +124,11 @@
 <style>
 @media print {
   body { background: #fff; }
-  .topbar, .role-sidebar, .btn, .date-chip, .site-footer, .navbar, form, .alert, .pagination { display: none !important; }
+  .topbar, .role-sidebar, .btn, .date-chip, .site-footer, .navbar, form, .alert, .pagination, .col-lg-4 { display: none !important; }
   .dashboard-layout, .dashboard-main { display: block !important; }
+  .col-lg-8 { width: 100% !important; }
   .content-section { box-shadow: none !important; border: 0 !important; }
-  .card { border: 1px solid #ddd !important; box-shadow: none !important; }
+  .card { border: 1px solid #ddd !important; box-shadow: none !important; break-inside: avoid; }
 }
 </style>
 {% endblock %}
