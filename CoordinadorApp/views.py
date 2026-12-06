@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import math
 #Importaciones de AdminApp
 from AdminApp.audit import registrar_historial
@@ -17,7 +17,7 @@ from AdminApp.csv_utils import csv_response
 from AdminApp.maintainers import maintainer
 from AdminApp.models import Cargo, Delegacion, ParametroSistema
 from config.decorators import cargo_required
-from config.permissions import cargo_key_for_access
+from config.permissions import can_access_permission, cargo_key_for_access
 from AdminApp.csv_utils import excel_rows_response, pdf_rows_response
 #Importaciones de CoordinadorApp
 from CoordinadorApp.forms import PeriodoForm
@@ -384,12 +384,116 @@ def cargos_funciones(request):
     return maintainer(request,'cargos-funciones',route_name='coordinador:cargos_funciones',sgr_role='Coordinación',sidebar_modules=_coordinator_management_modules(),global_scope=True)
 
 
+PLANIFICACION_ROLES = ('coordinador', 'admin', 'administrador')
+ACCION_EDITAR_META = 'Editar metas por usuario, ítem y período'
+
+
+def _decimal_planificacion(value):
+    try:
+        number = Decimal(str(value).strip().replace(',', '.'))
+    except (InvalidOperation, ValueError):
+        return None
+    return number if number.is_finite() else None
+
+
+def _guardar_planificacion(request):
+    """
+    HU-05: guarda de una vez la planificación de un funcionario en un período.
+    Cada ítem exige meta > 0 y ponderación entre 0,01 y 100; la suma debe ser
+    exactamente 100 %. Si algo no cuadra no se guarda ninguna fila.
+    Devuelve (clave_del_grupo, valores_enviados, errores) para re-mostrar el formulario.
+    """
+    from AdminApp.maintainers import SPECS, _snapshot
+
+    period_id = request.POST.get('plan_periodo', '')
+    user_id = request.POST.get('plan_usuario', '')
+    if not (period_id.isdecimal() and user_id.isdecimal()):
+        return None, {}, ['La planificación enviada no es válida.']
+    key = (int(period_id), int(user_id))
+    period = get_object_or_404(Periodo, pk=period_id)
+    if period.estado != Periodo.Estado.ABIERTO:
+        return key, {}, ['El período está cerrado; la planificación es de solo lectura.']
+
+    records = list(
+        Desempeno.objects.select_related('item', 'periodo', 'usuario')
+        .filter(periodo=period, usuario_id=user_id).order_by('item__nombre')
+    )
+    if not records:
+        return key, {}, ['El funcionario no tiene ítems asignados en este período.']
+
+    posted, errors, total = {}, [], Decimal('0')
+    for record in records:
+        meta_raw = request.POST.get(f'meta_{record.pk}', '')
+        weight_raw = request.POST.get(f'ponderacion_{record.pk}', '')
+        notes = request.POST.get(f'observaciones_{record.pk}', '').strip()[:1000]
+        posted[record.pk] = {'meta': meta_raw, 'ponderacion': weight_raw, 'observaciones': notes}
+        meta = _decimal_planificacion(meta_raw)
+        weight = _decimal_planificacion(weight_raw)
+        if meta is None or meta <= 0:
+            errors.append(f'{record.item.nombre}: la meta debe ser un número mayor que 0.')
+        if weight is None or weight < Decimal('0.01') or weight > 100:
+            errors.append(f'{record.item.nombre}: la ponderación debe estar entre 0,01 % y 100 %.')
+        else:
+            total += weight
+        posted[record.pk].update({'meta_value': meta, 'weight_value': weight})
+
+    if not errors and total != 100:
+        relation = 'falta' if total < 100 else 'sobra'
+        diferencia = abs(Decimal('100') - total)
+        errors.append(
+            f'La suma de ponderaciones es {total:.2f} % ({relation} {diferencia:.2f} %). '
+            'Debe ser exactamente 100 % para guardar la planificación.'
+        )
+    if errors:
+        return key, posted, errors
+
+    spec = SPECS['metas']
+    cambios = 0
+    with transaction.atomic():
+        for record in records:
+            values = posted[record.pk]
+            meta = values['meta_value'].quantize(Decimal('0.01'))
+            weight = values['weight_value'].quantize(Decimal('0.01'))
+            if (record.meta, record.ponderacion, record.observaciones) == (meta, weight, values['observaciones']):
+                continue
+            before = _snapshot(spec, record)
+            record.meta = meta
+            record.ponderacion = weight
+            record.observaciones = values['observaciones']
+            record.save(update_fields=['meta', 'ponderacion', 'observaciones'])
+            registrar_historial(
+                actor=request.user,
+                action=ACCION_EDITAR_META,
+                entity=f'Desempeno:{record.pk}',
+                before=before,
+                after=_snapshot(spec, record),
+                period=period,
+            )
+            cambios += 1
+    if cambios:
+        messages.success(request, f'Planificación guardada: {cambios} ítem(s) actualizados, total 100 %.')
+    else:
+        messages.info(request, 'No había cambios que guardar; la planificación ya suma 100 %.')
+    return key, {}, []
+
+
 @cargo_required('coordinador', 'admin', 'administrador',permission='view_coordinator_weights')
 def ponderaciones(request):
     """
     Agrupa los desempeños por período y funcionario para calcular y validar la suma porcentual de sus ponderaciones
-    (incompleta, cumple 100 % o excede 100 %).
+    (incompleta, cumple 100 % o excede 100 %). Quien puede administrar metas además
+    puede guardar la planificación completa de cada funcionario (HU-05).
     """
+    can_edit = can_access_permission(request.user, 'manage_coordinator_goals', PLANIFICACION_ROLES)
+    edit_key, posted, plan_errors = None, {}, []
+    if request.method == 'POST':
+        if not can_edit:
+            messages.error(request, 'No tienes permiso para modificar la planificación.')
+            return redirect(request.get_full_path())
+        edit_key, posted, plan_errors = _guardar_planificacion(request)
+        if not plan_errors:
+            return redirect(request.get_full_path())
+
     period_id = request.GET.get('periodo', '')
     cargo_id = request.GET.get('cargo', '')
     user_id = request.GET.get('funcionario', '')
@@ -419,8 +523,14 @@ def ponderaciones(request):
 
         grouped[key]['total'] += ponderacion_val or Decimal('0')
 
+        # Valores para el formulario de planificación (se conservan si hubo error).
+        sent = posted.get(record.pk) if key == edit_key else None
+        record.input_meta = sent['meta'] if sent else record.meta
+        record.input_ponderacion = sent['ponderacion'] if sent else (record.ponderacion if record.ponderacion is not None else '')
+        record.input_observaciones = sent['observaciones'] if sent else record.observaciones
+
     summaries = []
-    for summary in grouped.values():
+    for key, summary in grouped.items():
         total = summary['total']
         summary['total'] = total
         summary['status'] = (
@@ -428,6 +538,8 @@ def ponderaciones(request):
             else 'Incompleta' if total < 100
             else 'Excede 100 %'
         )
+        summary['editable'] = can_edit and summary['periodo'].estado == Periodo.Estado.ABIERTO
+        summary['errors'] = plan_errors if key == edit_key else []
         summaries.append(summary)
 
     return render(request, 'CoordinadorApp/ponderaciones.html', {
@@ -440,6 +552,7 @@ def ponderaciones(request):
         'selected_period': period_id,
         'selected_cargo': cargo_id,
         'selected_user': user_id,
+        'can_edit_planificacion': can_edit,
     })
 
 

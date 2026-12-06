@@ -17,8 +17,18 @@
       </div>
       <form method="post" id="form-nueva-junta" novalidate>
       {% csrf_token %}
+      {% if form.errors %}
+        <div class="alert alert-danger">
+          {% for field in form %}{% for error in field.errors %}<div><strong>{{ field.label }}:</strong> {{ error }}</div>{% endfor %}{% endfor %}
+          {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+      {% endif %}
         <div class="row g-3">
-      <div class="col-md-6">
+      <div class="col-md-4">
+        <label class="form-label">Tipo de organización *</label>
+        {{ form.tipo }}
+      </div>
+      <div class="col-md-8">
         <label class="form-label">Nombre *</label>
       {{ form.nombre }}
       </div>
@@ -43,7 +53,7 @@
       {{ form.fecha_constitucion }}
     </div>
     <div class="col-md-6">
-      <label class="form-label">Fecha Ingreso</label>
+      <label class="form-label">Fecha de inscripción</label>
       {{ form.fecha_ingreso }}
     </div>
     <div class="col-md-6">
@@ -54,7 +64,12 @@
       <label class="form-label">Territorio *</label>
       {{ form.territorio }}
     </div>
+    <div class="col-md-6">
+      <label class="form-label">Estado</label>
+      {{ form.estado }}
+    </div>
   </div>
+  <p class="form-text mt-2">El código de la organización (OC-000001) se genera automáticamente al guardar.</p>
   <div class="mt-4">
         <button type="submit" class="btn btn-primary">Guardar Junta de Vecinos</button>
       </div>
@@ -74,7 +89,7 @@
       <div class="search-panel mb-3">
         <div class="w-100">
           <label class="form-label" for="search-junta">Buscar Junta de Vecinos</label>
-          <input type="text" class="form-control" id="search-junta" placeholder="Buscar por NOMBRE, NUMERO_RPJ o DELEGACION...">
+          <input type="text" class="form-control" id="search-junta" placeholder="Buscar por código, nombre, N.º RPJ o delegación...">
         </div>
       </div>
 
@@ -82,40 +97,55 @@
         <table class="table align-middle" id="tabla-juntas">
           <thead>
             <tr>
+              <th>Código</th>
               <th>Nombre</th>
+              <th>Tipo</th>
               <th>Domicilio Legal</th>
               <th>Socios Activos</th>
               <th>N.º RPJ</th>
               <th>Delegación</th>
               <th>Territorio</th>
+              <th>Estado</th>
               <th class="text-end">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {% for junta in juntas %}
-            <tr data-nombre="{{ junta.nombre|lower }}" 
+            <tr data-nombre="{{ junta.nombre|lower }} {{ junta.codigo|lower }}" 
                 data-rpj="{{ junta.numero_rpj }}" 
                 data-delegacion="{{ junta.delegacion.nombre|lower }}">
+              <td>{{ junta.codigo|default:"—" }}</td>
               <td><strong>{{ junta.nombre }}</strong></td>
+              <td>{{ junta.get_tipo_display }}</td>
               <td>{{ junta.domicilio_legal }}</td>
               <td>{{ junta.socios_activos|default:"0" }}</td>
               <td>{{ junta.numero_rpj }}</td>
               <td>{{ junta.delegacion.nombre }}</td>
               <td>ID: {{ junta.territorio.pk }} - {{ junta.territorio.nombre }}</td>
+              <td><span class="badge {% if junta.activa %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ junta.get_estado_display }}</span></td>
               <td class="text-end">
                 <button class="btn btn-sm btn-outline-primary btn-editar-junta" data-id="{{ junta.pk }}">
                   Editar
                 </button>
+                <form method="post" action="{% url 'funcionario:junta_desactivar' junta.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm {% if junta.activa %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                    {% if junta.activa %}Desactivar{% else %}Activar{% endif %}
+                  </button>
+                </form>
               </td>
             </tr>
             {% empty %}
             <tr>
-              <td colspan="7" class="empty-state">No hay juntas de vecinos registradas.</td>
+              <td colspan="10" class="empty-state">No hay juntas de vecinos registradas.</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
+      {% if page_obj.paginator.num_pages > 1 %}
+      <p class="results-count">Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }} registros{% if page_obj.has_previous %} · <a href="?{% if search_query %}q={{ search_query|urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}{% if page_obj.has_next %} · <a href="?{% if search_query %}q={{ search_query|urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}</p>
+      {% endif %}
     </section>
 
   </div>
@@ -133,6 +163,22 @@
         <form id="form-editar-junta">
           <input type="hidden" id="edit-junta-id">
           <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Código</label>
+              <input type="text" class="form-control" id="edit-junta-codigo" readonly>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Tipo de organización *</label>
+              <select class="form-select" id="edit-junta-tipo">
+                {% for value, label in tipos_organizacion %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Estado</label>
+              <select class="form-select" id="edit-junta-estado">
+                {% for value, label in estados_organizacion %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+            </div>
             <div class="col-md-6">
               <label class="form-label">Nombre *</label>
               <input type="text" class="form-control" id="edit-junta-nombre" required>
@@ -158,7 +204,7 @@
               <input type="datetime-local" class="form-control" id="edit-junta-constitucion">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Fecha Ingreso</label>
+              <label class="form-label">Fecha de inscripción</label>
               <input type="datetime-local" class="form-control" id="edit-junta-ingreso">
             </div>
             <div class="col-md-6">
@@ -292,6 +338,9 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(res => res.json())
         .then(data => {
           document.getElementById('edit-junta-id').value = data.id;
+          document.getElementById('edit-junta-codigo').value = data.codigo || '';
+          document.getElementById('edit-junta-tipo').value = data.tipo;
+          document.getElementById('edit-junta-estado').value = data.estado;
           document.getElementById('edit-junta-nombre').value = data.nombre;
           document.getElementById('edit-junta-domicilio').value = data.domicilio_legal;
           document.getElementById('edit-junta-rpj').value = data.numero_rpj;
@@ -320,6 +369,8 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('btn-guardar-edit-junta').addEventListener('click', function() {
     const id = document.getElementById('edit-junta-id').value;
     const payload = {
+      tipo: document.getElementById('edit-junta-tipo').value,
+      estado: document.getElementById('edit-junta-estado').value,
       nombre: document.getElementById('edit-junta-nombre').value.trim(),
       domicilio_legal: document.getElementById('edit-junta-domicilio').value.trim(),
       numero_rpj: document.getElementById('edit-junta-rpj').value,

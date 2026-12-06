@@ -288,6 +288,22 @@ class Territorio(models.Model):
 
 #Modelo : JuntaVecino (OK)
 class JuntaVecino(models.Model):
+	class Tipo(models.TextChoices):
+		JUNTA_VECINOS = 'JUNTA_VECINOS', 'Junta de vecinos'
+		CLUB_DEPORTIVO = 'CLUB_DEPORTIVO', 'Club deportivo'
+		ADULTO_MAYOR = 'ADULTO_MAYOR', 'Club de adulto mayor'
+		CENTRO_MADRES = 'CENTRO_MADRES', 'Centro de madres'
+		CULTURAL = 'CULTURAL', 'Agrupación cultural'
+		OTRA = 'OTRA', 'Otra organización comunitaria'
+
+	class Estado(models.TextChoices):
+		ACTIVADO = 'ACTIVADO', 'Activa'
+		DESACTIVADO = 'DESACTIVADO', 'Desactivada'
+
+	# Código autogenerado (OC-000001) a partir de la llave primaria: lo asigna
+	# la base de datos, por lo que no hay colisiones aunque se creen a la vez.
+	codigo = models.CharField(max_length=20, unique=True, null=True, blank=True, editable=False, db_column='CODIGO')
+	tipo = models.CharField(max_length=20, choices=Tipo.choices, default=Tipo.JUNTA_VECINOS, db_column='TIPO')
 	nombre = models.CharField(max_length=100, db_column='NOMBRE')
 	domicilio_legal = models.CharField(max_length=100, db_column='DOMICILIO_LEGAL')
 	socios_activos = models.IntegerField(null=True, blank=True, db_column='SOCIOS_ACTIVOS')
@@ -297,6 +313,7 @@ class JuntaVecino(models.Model):
 	numero_registro = models.IntegerField(null=True, blank=True, db_column='NUMERO_REGISTRO')
 	territorio = models.ForeignKey(Territorio,on_delete=models.PROTECT,db_column='TERRITORIO',related_name='juntas_vecinos',)
 	delegacion = models.ForeignKey('AdminApp.Delegacion',on_delete=models.PROTECT,db_column='DELEGACION',related_name='juntas_vecinos',)
+	estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.ACTIVADO, db_column='ESTADO')
 	creado = models.DateTimeField(auto_now_add=True)
 
 	class Meta:
@@ -328,10 +345,17 @@ class JuntaVecino(models.Model):
 		if errors:
 			raise ValidationError(errors)
 
+	@property
+	def activa(self):
+		return self.estado == self.Estado.ACTIVADO
+
 	def save(self, *args, **kwargs):
 		self.nombre = self.nombre.strip()
 		self.domicilio_legal = self.domicilio_legal.strip()
-		return super().save(*args, **kwargs)
+		super().save(*args, **kwargs)
+		if not self.codigo:
+			self.codigo = f'OC-{self.pk:06d}'
+			type(self).objects.filter(pk=self.pk).update(codigo=self.codigo)
 
 	def __str__(self):
 		return self.nombre

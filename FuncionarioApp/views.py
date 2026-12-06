@@ -12,6 +12,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 import json
+from django.utils.http import url_has_allowed_host_and_scheme
 import logging
 
 logger = logging.getLogger(__name__)
@@ -1299,6 +1300,9 @@ def territorios_por_delegacion(request, delegacion_id):
 
 def _junta_snapshot(junta):
     return {
+        'codigo': junta.codigo,
+        'tipo': junta.tipo,
+        'estado': junta.estado,
         'nombre': junta.nombre,
         'domicilio_legal': junta.domicilio_legal,
         'territorio_id': junta.territorio_id,
@@ -1345,6 +1349,7 @@ def juntas(request):
     if search_query:
         queryset = queryset.filter(
             Q(nombre__icontains=search_query)
+            | Q(codigo__icontains=search_query)
             | Q(domicilio_legal__icontains=search_query)
             | Q(territorio__nombre__icontains=search_query),
         )
@@ -1361,6 +1366,11 @@ def juntas(request):
         'sidebar_modules': _funcionario_sidebar_modules(),
         'form': form,
         'page_obj': page_obj,
+        # La plantilla recorre "juntas"; antes no se enviaba y el listado salía vacío.
+        'juntas': page_obj.object_list,
+        'delegaciones': delegaciones,
+        'tipos_organizacion': JuntaVecino.Tipo.choices,
+        'estados_organizacion': JuntaVecino.Estado.choices,
         'search_query': search_query,
     })
 
@@ -1439,6 +1449,9 @@ def detalle_junta_json(request, junta_id):
     junta = get_object_or_404(_juntas_para_usuario(request), pk=junta_id)
     return JsonResponse({
         'id': junta.pk,
+        'codigo': junta.codigo,
+        'tipo': junta.tipo,
+        'estado': junta.estado,
         'nombre': junta.nombre,
         'domicilio_legal': junta.domicilio_legal,
         'socios_activos': junta.socios_activos,
@@ -1460,39 +1473,48 @@ def editar_junta_ajax(request, junta_id):
     except json.JSONDecodeError:
         return JsonResponse({'success': False, 'message': 'Payload JSON inválido.'}, status=400)
 
-    nombre = data.get('nombre', '').strip()
-    domicilio_legal = data.get('domicilio_legal', '').strip()
-    socios_activos = data.get('socios_activos')
-    numero_rpj = data.get('numero_rpj')
-    numero_registro = data.get('numero_registro') or None
-    delegacion_id = data.get('delegacion_id')
-    territorio_id = data.get('territorio_id')
-
-    if not nombre or not domicilio_legal or not numero_rpj or not delegacion_id or not territorio_id:
-        return JsonResponse({'success': False, 'message': 'Por favor completa los campos obligatorios (*).'}, status=400)
+    # Se valida con el mismo formulario de la creación: así el modal respeta
+    # territorio/delegación, fechas, tipo y estado igual que la página completa.
+    form_data = {
+        'tipo': data.get('tipo') or junta.tipo,
+        'estado': data.get('estado') or junta.estado,
+        'nombre': (data.get('nombre') or '').strip(),
+        'domicilio_legal': (data.get('domicilio_legal') or '').strip(),
+        'socios_activos': data.get('socios_activos') or '',
+        'fecha_constitucion': data.get('fecha_constitucion') or '',
+        'numero_rpj': data.get('numero_rpj') or '',
+        'fecha_ingreso': data.get('fecha_ingreso') or '',
+        'numero_registro': data.get('numero_registro') or '',
+        'delegacion': data.get('delegacion_id') or '',
+        'territorio': data.get('territorio_id') or '',
+    }
+    form = JuntaVecinoForm(
+        form_data,
+        instance=junta,
+        delegaciones=_delegaciones_para_junta(request),
+    )
+    if not form.is_valid():
+        errores = [
+            str(error)
+            for errors in form.errors.values()
+            for error in errors
+        ]
+        return JsonResponse({
+            'success': False,
+            'message': ' '.join(errores) or 'Por favor completa los campos obligatorios (*).',
+        }, status=400)
 
     before = _junta_snapshot(junta)
-    try:
-        with transaction.atomic():
-            junta.nombre = nombre
-            junta.domicilio_legal = domicilio_legal
-            junta.socios_activos = socios_activos
-            junta.numero_rpj = numero_rpj
-            junta.numero_registro = numero_registro
-            junta.delegacion_id = delegacion_id
-            junta.territorio_id = territorio_id
-            junta.save()
-
-            registrar_historial(
-                actor=request.user,
-                action='Editar junta AJAX',
-                entity=f'JuntaVecino:{junta.pk}',
-                before=before,
-                after=_junta_snapshot(junta),
-            )
-        return JsonResponse({'success': True, 'message': 'La Junta de Vecinos se actualizó correctamente.'})
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': f'Error al actualizar la Junta de Vecinos: {str(e)}'}, status=500)
+    with transaction.atomic():
+        junta = form.save()
+        registrar_historial(
+            actor=request.user,
+            action='Editar junta AJAX',
+            entity=f'JuntaVecino:{junta.pk}',
+            before=before,
+            after=_junta_snapshot(junta),
+        )
+    return JsonResponse({'success': True, 'message': 'La organización comunitaria se actualizó correctamente.'})
 
 
 @cargo_required('funcionario', permission='delete_juntas')
@@ -1525,19 +1547,30 @@ def eliminar_junta(
 @cargo_required('funcionario', permission='deactivate_juntas')
 @require_POST
 def junta_desactivar(request, junta_id):
+    """Activa o desactiva la organización sin borrar sus vecinos ni cargos."""
     junta = get_object_or_404(_juntas_para_usuario(request), pk=junta_id)
     before = _junta_snapshot(junta)
-    junta.activo = False
+    desactivar = junta.estado == JuntaVecino.Estado.ACTIVADO
+    junta.estado = (
+        JuntaVecino.Estado.DESACTIVADO if desactivar else JuntaVecino.Estado.ACTIVADO
+    )
     with transaction.atomic():
-        junta.save(update_fields=['activo', 'actualizado'])
+        junta.save(update_fields=['estado'])
         registrar_historial(
             actor=request.user,
-            action='Desactivar junta de vecinos',
+            action='Desactivar junta de vecinos' if desactivar else 'Activar junta de vecinos',
             entity=f'JuntaVecino:{junta.pk}',
             before=before,
             after=_junta_snapshot(junta),
         )
-    messages.success(request, 'Junta de vecinos desactivada correctamente.')
+    messages.success(
+        request,
+        'Organización desactivada: ya no se ofrece al registrar vecinos.'
+        if desactivar else 'Organización activada nuevamente.',
+    )
+    next_url = request.POST.get('next', '')
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
     return redirect('funcionario:juntas')
 
 
@@ -2067,7 +2100,10 @@ def editar_carta_ajax(request, carta_id):
 def juntas_por_delegacion_vecino(request, delegacion_id):
     """Retorna juntas de vecinos asociadas a la delegación seleccionada."""
     juntas = list(
-        JuntaVecino.objects.filter(delegacion_id=delegacion_id)
+        JuntaVecino.objects.filter(
+            delegacion_id=delegacion_id,
+            estado=JuntaVecino.Estado.ACTIVADO,
+        )
         .order_by('nombre')
         .values('pk', 'nombre', 'numero_rpj')
     )

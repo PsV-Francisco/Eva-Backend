@@ -359,6 +359,11 @@ class VecinoForm(BootstrapFormMixin, forms.ModelForm):
         )
 
         juntas = JuntaVecino.objects.filter(delegacion_id=delegation_id) if delegation_id else JuntaVecino.objects.none()
+        # Solo organizaciones activas; la junta actual del vecino se mantiene visible.
+        current_junta_id = self.instance.junta_vecino_id if self.instance and self.instance.pk else None
+        juntas = juntas.filter(
+            models.Q(estado=JuntaVecino.Estado.ACTIVADO) | models.Q(pk=current_junta_id)
+        )
         self.fields['junta_vecino'].queryset = juntas.distinct().order_by('nombre')
         self.fields['junta_vecino'].label_from_instance = lambda obj: f"RPJ {obj.numero_rpj} - {obj.nombre}"
 
@@ -421,22 +426,26 @@ class JuntaVecinoForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = JuntaVecino
         fields = (
-            'nombre', 'domicilio_legal', 'socios_activos', 'fecha_constitucion',
+            'tipo', 'nombre', 'domicilio_legal', 'socios_activos', 'fecha_constitucion',
             'numero_rpj', 'fecha_ingreso', 'numero_registro', 'delegacion',
-            'territorio',
+            'territorio', 'estado',
         )
         labels = {
+            'tipo': 'Tipo de organización',
+            'estado': 'Estado',
             'nombre': 'Nombre',
             'domicilio_legal': 'Domicilio Legal',
             'socios_activos': 'Socios Activos',
             'fecha_constitucion': 'Fecha de Constitución',
             'numero_rpj': 'Número RPJ',
-            'fecha_ingreso': 'Fecha de Ingreso',
+            'fecha_ingreso': 'Fecha de inscripción',
             'numero_registro': 'Número de Registro',
             'delegacion': 'Delegación',
             'territorio': 'Territorio',
         }
         widgets = {
+            'tipo': forms.Select(attrs={'class': 'form-select', 'id': 'id_junta_tipo'}),
+            'estado': forms.Select(attrs={'class': 'form-select', 'id': 'id_junta_estado'}),
             'nombre': forms.TextInput(attrs={'class': 'form-control', 'id': 'id_junta_nombre'}),
             'domicilio_legal': forms.TextInput(attrs={'class': 'form-control', 'id': 'id_junta_domicilio_legal'}),
             'socios_activos': forms.NumberInput(attrs={'class': 'form-control', 'id': 'id_junta_socios_activos'}),

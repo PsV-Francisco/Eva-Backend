@@ -231,14 +231,18 @@ LIST_SPECS = {
         permission='access_admin_neighborhood_associations',
         model=JuntaVecino,
         columns=(
+            ('Código', 'codigo'),
             ('Nombre', 'nombre'),
+            ('Tipo', 'get_tipo_display'),
             ('Delegación', 'delegacion__nombre'),
             ('Territorio', 'territorio__nombre'),
             ('Domicilio legal', 'domicilio_legal'),
             ('Número de personalidad jurídica', 'numero_rpj'),
             ('Socios activos', 'socios_activos'),
+            ('Estado', 'get_estado_display'),
         ),
         search_fields=(
+            'codigo',
             'nombre',
             'domicilio_legal',
             'territorio__nombre',
