@@ -473,6 +473,8 @@ select[multiple], select[size] { min-height: 140px; height: auto; }
    reemplaza por los colores institucionales y del semáforo del SGR.
    =================================================================== */
 :root, [data-bs-theme=light] {
+  --bs-body-color: #242424; --bs-body-color-rgb: 36, 36, 36; --bs-emphasis-color: #242424; --bs-emphasis-color-rgb: 36, 36, 36;
+  --bs-secondary-color: #666; --bs-secondary-color-rgb: 102, 102, 102; --bs-border-color: #dedede; --bs-tertiary-bg: #f7f7f7; --bs-tertiary-bg-rgb: 247, 247, 247;
   --bs-primary: #ad0000; --bs-primary-rgb: 173, 0, 0;
   --bs-primary-text-emphasis: #850000; --bs-primary-bg-subtle: #fff0f0; --bs-primary-border-subtle: #e6c6c6;
   --bs-secondary: #666; --bs-secondary-rgb: 102, 102, 102;
