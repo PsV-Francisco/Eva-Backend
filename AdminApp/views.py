@@ -436,6 +436,7 @@ def parametros(request):
         'umbral_rojo': ParametroSistema.Clave.UMBRAL_ROJO,
         'umbral_ambar': ParametroSistema.Clave.UMBRAL_AMBAR,
         'max_dias_autorizacion': ParametroSistema.Clave.MAX_DIAS_AUTORIZACION,
+        'descuento_reclamo': ParametroSistema.Clave.DESCUENTO_RECLAMO,
     }
     form = ParametroSistemaForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():

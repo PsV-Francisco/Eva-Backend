@@ -20,7 +20,7 @@ from django.urls import reverse
 from AdminApp.models import Cargo, Delegacion
 from CoordinadorApp.models import GestionAtencion, Item, Periodo
 from FuncionarioApp.models import JuntaVecino, Registro, Subtipo, Territorio, Tipo
-from test_helpers import create_user
+from test_helpers import BitacoraFlushMixin, create_user
 
 HILOS = 12
 POR_HILO = 5
@@ -49,7 +49,7 @@ def en_paralelo(trabajo, hilos=HILOS):
 
 
 @unittest.skipIf(connection.vendor == 'sqlite', 'La prueba de concurrencia requiere MariaDB/MySQL.')
-class OperacionConcurrenteTests(TransactionTestCase):
+class OperacionConcurrenteTests(BitacoraFlushMixin, TransactionTestCase):
     def setUp(self):
         self.delegation = Delegacion.objects.create(nombre='Delegación concurrencia')
         self.territory = Territorio.objects.create(nombre='Territorio concurrencia', delegacion=self.delegation)

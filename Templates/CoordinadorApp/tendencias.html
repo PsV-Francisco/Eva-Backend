@@ -55,6 +55,15 @@
             <option value="">Todos los funcionarios</option>
             {% for funcionario in funcionarios %}<option value="{{ funcionario.pk }}"{% if selected_user == funcionario.pk|stringformat:'s' %} selected{% endif %}>{{ funcionario.get_full_name|default:funcionario.email }}</option>{% endfor %}
         </select>
+        <label for="trend-quarter">Trimestre a analizar</label>
+        <select class="form-select" id="trend-quarter" name="trimestre">
+            {% for periodo in periodos_analisis %}<option value="{{ periodo.pk }}"{% if periodo_analisis and periodo.pk == periodo_analisis.pk %} selected{% endif %}>{{ periodo.nombre }}{% if periodo.estado == 'cerrado' %} (cerrado){% endif %}</option>{% endfor %}
+        </select>
+        <label for="trend-view">Evolución</label>
+        <select class="form-select" id="trend-view" name="vista">
+            <option value="semanal"{% if vista == 'semanal' %} selected{% endif %}>Semanal</option>
+            <option value="mensual"{% if vista == 'mensual' %} selected{% endif %}>Mensual</option>
+        </select>
         <button class="btn btn-primary" type="submit">Filtrar</button>
     </form>
 </section>
@@ -103,7 +112,7 @@
     <div class="table-responsive coordinator-table-scroll">
         <table class="table coordinator-table">
             <caption>Promedio de avance real y porcentaje sobre el umbral. Los funcionarios sin ítems no entran en los promedios y se contabilizan aparte.</caption>
-            <thead><tr><th>Período</th><th>Funcionarios considerados</th><th>Promedio de avance real</th><th>Funcionarios sobre el umbral</th><th>Funcionarios sin ítems</th></tr></thead>
+            <thead><tr><th>Período</th><th>Funcionarios considerados</th><th>Promedio de avance real</th><th>Funcionarios sobre el umbral</th><th>Funcionarios sin ítems</th><th>Resultados</th></tr></thead>
             <tbody>
                 {% for row in series %}
                 <tr>
@@ -112,13 +121,142 @@
                     <td>{{ row.promedio_avance_real|floatformat:2 }} %</td>
                     <td>{{ row.porcentaje_sobre_umbral|floatformat:2 }} %</td>
                     <td>{{ row.funcionarios_sin_items }}</td>
+                    <td>{% if row.congelado %}<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Congelados (umbral {{ row.umbral|floatformat:0 }} %)</span>{% else %}<span class="badge bg-success-subtle text-success border border-success-subtle">En curso</span>{% endif %}</td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="5">{{ empty_message|default:'No hay períodos con datos para mostrar.' }}</td></tr>
+                <tr><td colspan="6">{{ empty_message|default:'No hay períodos con datos para mostrar.' }}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </section>
+{% if periodo_analisis %}
+<section class="content-section">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">ANÁLISIS DEL TRIMESTRE</p>
+            <h2>{{ periodo_analisis.nombre }}</h2>
+            <p class="section-note">Del {{ periodo_analisis.fecha_inicio|date:'d/m/Y' }} al {{ periodo_analisis.fecha_fin|date:'d/m/Y' }} · Semáforo rojo {{ reglas_analisis.rojo|floatformat:0 }} % · ámbar {{ reglas_analisis.ambar|floatformat:0 }} % · tope {{ reglas_analisis.tope|floatformat:0 }} % · umbral {{ reglas_analisis.delegacion|floatformat:0 }} %</p>
+        </div>
+        {% if congelado %}<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Cerrado · resultados congelados</span>{% else %}<span class="badge bg-success-subtle text-success border border-success-subtle">Abierto · en curso</span>{% endif %}
+    </div>
+    {% if congelado %}<p role="status">Este trimestre está cerrado: sus actividades, evidencias, metas y reclamos son de solo lectura, y se evalúa con las reglas vigentes al momento del cierre.</p>{% endif %}
+
+    <h3>Evolución {{ vista }} del avance</h3>
+    {% if evolucion_chart %}
+    <div class="trend-chart-wrap">
+        <svg class="trend-chart" viewBox="0 0 760 340" role="img" aria-label="Evolución {{ vista }} del promedio de avance real frente al esperado">
+            <g aria-hidden="true">
+                {% for tick in evolucion_chart.ticks %}
+                <line class="trend-grid" x1="70" x2="710" y1="{{ tick.y }}" y2="{{ tick.y }}" />
+                <text class="trend-label" x="62" y="{{ tick.y|add:4 }}" text-anchor="end">{{ tick.value }}%</text>
+                {% endfor %}
+                <line class="trend-axis" x1="70" x2="70" y1="35" y2="260" />
+                <line class="trend-axis" x1="70" x2="710" y1="260" y2="260" />
+                <polyline class="trend-average" points="{% for point in evolucion_chart.points %}{{ point.x }},{{ point.real_y }} {% endfor %}" />
+                <polyline class="trend-expected" points="{% for point in evolucion_chart.points %}{{ point.x }},{{ point.esperado_y }} {% endfor %}" />
+                {% for point in evolucion_chart.points %}
+                <circle class="trend-average-marker" cx="{{ point.x }}" cy="{{ point.real_y }}" r="5" />
+                <circle class="trend-expected-marker" cx="{{ point.x }}" cy="{{ point.esperado_y }}" r="4" />
+                {% if point.mostrar_etiqueta %}<text class="trend-label" x="{{ point.x }}" y="282" text-anchor="middle">{{ point.fecha_corte|date:'d/m' }}</text>{% endif %}
+                {% endfor %}
+                <text class="trend-label" x="390" y="326" text-anchor="middle">Fecha de corte</text>
+            </g>
+        </svg>
+    </div>
+    <div class="trend-legend" aria-hidden="true">
+        <span><span class="trend-average-marker">●</span> Promedio de avance real</span>
+        <span><span class="trend-expected-marker">●</span> Avance esperado</span>
+    </div>
+    {% endif %}
+    <div class="table-responsive coordinator-table-scroll">
+        <table class="table coordinator-table">
+            <thead><tr><th>Corte</th><th>Puntos en el tramo</th><th>Puntos acumulados</th><th>Meta total</th><th>Avance real promedio</th><th>Esperado</th></tr></thead>
+            <tbody>
+                {% for row in evolucion %}
+                <tr><th scope="row">{{ row.etiqueta }}</th><td>{{ row.puntos_periodo|floatformat:0 }}</td><td>{{ row.puntos_acumulados|floatformat:0 }}</td><td>{{ row.meta_total|floatformat:0 }}</td><td>{{ row.promedio_avance_real|floatformat:2 }} %</td><td>{{ row.promedio_esperado|floatformat:2 }} %</td></tr>
+                {% empty %}
+                <tr><td colspan="6">No hay funcionarios con metas en este trimestre para los filtros seleccionados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="content-section">
+    <div class="section-head"><div><p class="eyebrow">VISTA GLOBAL POR CARGO</p><h2>Totales por cargo</h2></div></div>
+    <div class="table-responsive coordinator-table-scroll">
+        <table class="table coordinator-table">
+            <thead><tr><th>Cargo</th><th>Funcionarios con metas</th><th>Metas asignadas</th><th>Puntos logrados</th><th>Avance real promedio</th><th>Sobre el umbral</th><th></th></tr></thead>
+            <tbody>
+                {% for grupo in cargos_analisis %}
+                <tr>
+                    <th scope="row">{{ grupo.cargo.nombre|default:'Sin cargo' }}</th>
+                    <td>{{ grupo.funcionarios }}</td>
+                    <td>{{ grupo.meta_total|floatformat:0 }}</td>
+                    <td>{{ grupo.puntos|floatformat:0 }}</td>
+                    <td>{{ grupo.promedio_avance_real|floatformat:2 }} %</td>
+                    <td>{{ grupo.sobre }} de {{ grupo.funcionarios }}</td>
+                    <td>{% if grupo.cargo %}<a class="btn btn-sm btn-outline-primary" href="?{{ analisis_qs }}&amp;cargo={{ grupo.cargo.pk }}#funcionarios-cargo">Ver funcionarios</a>{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">No hay funcionarios con metas en este trimestre.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if funcionarios_analisis %}
+<section class="content-section" id="funcionarios-cargo">
+    <div class="section-head"><div><p class="eyebrow">DETALLE DEL EQUIPO</p><h2>Funcionarios{% if selected_cargo %} del cargo seleccionado{% endif %}</h2></div><a class="btn btn-sm btn-outline-secondary" href="?{{ analisis_qs }}">Volver a todos los cargos</a></div>
+    <div class="table-responsive coordinator-table-scroll">
+        <table class="table coordinator-table">
+            <thead><tr><th>Funcionario</th><th>Cargo</th><th>Metas</th><th>Puntos</th><th>Avance real</th><th>Esperado</th><th>Último registro</th><th>Umbral</th><th></th></tr></thead>
+            <tbody>
+                {% for fila in funcionarios_analisis %}
+                <tr>
+                    <th scope="row">{{ fila.usuario.get_full_name|default:fila.usuario.email }}</th>
+                    <td>{{ fila.cargo.nombre|default:'Sin cargo' }}</td>
+                    <td>{{ fila.summary.total_meta|floatformat:0 }}</td>
+                    <td>{{ fila.summary.total_avance|floatformat:0 }}</td>
+                    <td>{{ fila.summary.avance_real|floatformat:2 }} %</td>
+                    <td>{{ fila.summary.avance_esperado|floatformat:2 }} %</td>
+                    <td>{{ fila.ultimo_registro|date:'d/m/Y'|default:'—' }}</td>
+                    <td>{% if fila.clasificacion == 'sobre' %}<span class="badge bg-success-subtle text-success border border-success-subtle">Sobre</span>{% else %}<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Bajo</span>{% endif %}</td>
+                    <td><a class="btn btn-sm btn-outline-primary" href="?{{ analisis_qs }}&amp;cargo={{ selected_cargo }}&amp;funcionario={{ fila.usuario.pk }}#detalle-funcionario">Ver detalle</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+{% if detalle_funcionario %}
+<section class="content-section" id="detalle-funcionario">
+    <div class="section-head"><div><p class="eyebrow">DETALLE DEL FUNCIONARIO</p><h2>{{ detalle_funcionario.usuario.get_full_name|default:detalle_funcionario.usuario.email }}</h2><p class="section-note">Cargo: {{ detalle_funcionario.cargo.nombre|default:'Sin cargo' }} · Avance real {{ detalle_funcionario.summary.avance_real|floatformat:2 }} % · Aporte ponderado {{ detalle_funcionario.summary.total_aporte|floatformat:2 }} %</p></div><a class="btn btn-sm btn-outline-secondary" href="?{{ analisis_qs }}{% if selected_cargo %}&amp;cargo={{ selected_cargo }}{% endif %}#funcionarios-cargo">Volver al equipo</a></div>
+    <div class="table-responsive coordinator-table-scroll">
+        <table class="table coordinator-table">
+            <thead><tr><th>Ítem</th><th>Meta</th><th>Ponderación</th><th>Avance</th><th>Cumplimiento</th><th>Esperado</th><th>Aporte</th><th>Semáforo</th></tr></thead>
+            <tbody>
+                {% for item in detalle_funcionario.summary.items %}
+                <tr>
+                    <th scope="row">{{ item.desempeno.item.nombre }}</th>
+                    <td>{{ item.meta|floatformat:0 }}</td>
+                    <td>{% if item.ponderacion is not None %}{{ item.ponderacion|floatformat:2 }} %{% else %}—{% endif %}</td>
+                    <td>{{ item.avance|floatformat:0 }}</td>
+                    <td>{{ item.cumplimiento|floatformat:2 }} %</td>
+                    <td>{{ item.esperado|floatformat:2 }} %</td>
+                    <td>{% if item.aporte is not None %}{{ item.aporte|floatformat:2 }} %{% else %}—{% endif %}</td>
+                    <td><span class="traffic-light traffic-{{ item.semaforo }}">{{ item.semaforo|capfirst }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endif %}
 </div></div>
 {% endblock %}

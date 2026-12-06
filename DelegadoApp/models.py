@@ -309,7 +309,11 @@ class Reclamo(models.Model):
 	evidencia = models.CharField(max_length=100, db_column='EVIDENCIA')
 	fecha = models.DateTimeField(null=True, blank=True, db_column='FECHA')
 	ubicacion = models.CharField(max_length=100, null=True, blank=True, db_column='UBICACION')
+	descripcion = models.TextField(blank=True, default='', db_column='DESCRIPCION')
 	estado = models.CharField(max_length=16, choices=Estado.choices, default=Estado.ABIERTO)
+	# HU-35: descuento al avance fijado al registrar el reclamo (parámetro vigente en ese
+	# momento). Si después cambia el parámetro, los reclamos ya registrados no cambian.
+	descuento = models.DecimalField(max_digits=5, decimal_places=2, default=0, editable=False, db_column='DESCUENTO')
 	desempeno = models.ForeignKey('CoordinadorApp.Desempeno',on_delete=models.PROTECT,db_column='DESEMPEÑO',related_name='reclamos')
 	usuario = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,db_column='USUARIO',related_name='reclamos')
 	item = models.ForeignKey('CoordinadorApp.Item',on_delete=models.PROTECT,db_column='ITEM',related_name='reclamos')
@@ -320,6 +324,11 @@ class Reclamo(models.Model):
 		ordering = ['-fecha']
 		verbose_name = 'reclamo'
 		verbose_name_plural = 'reclamos'
+
+	@property
+	def completo(self):
+		return bool(self.fecha and (self.ubicacion or '').strip() and (self.descripcion or '').strip()
+			and (self.evidencia or '').strip() and self.desempeno_id)
 
 #Modelo : Licencia (OK)
 class Licencia(models.Model):

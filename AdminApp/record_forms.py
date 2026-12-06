@@ -75,16 +75,65 @@ class FelicitacionForm(PerformanceLinkedForm):
 
 
 class ReclamoForm(PerformanceLinkedForm):
+    """HU-35 / RF-025: un reclamo completo descuenta puntos del avance del funcionario."""
+
     class Meta:
         model = Reclamo
-        fields = ('evidencia', 'fecha', 'ubicacion', 'estado', 'desempeno')
+        fields = ('desempeno', 'fecha', 'ubicacion', 'descripcion', 'evidencia', 'estado')
         labels = {
-            'evidencia': 'Evidencia',
-            'fecha': 'Fecha',
+            'evidencia': 'Evidencia o respaldo',
+            'fecha': 'Fecha del reclamo',
             'ubicacion': 'Ubicación',
+            'descripcion': 'Descripción',
             'estado': 'Estado',
             'desempeno': 'Funcionario, ítem y período',
         }
+        widgets = {
+            'fecha': forms.DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
+            'descripcion': forms.Textarea(attrs={'rows': 3}),
+        }
+        help_texts = {
+            'evidencia': 'N.º de folio, correo o documento que respalda el reclamo.',
+            'estado': 'Abierto: en seguimiento. Cerrado: resuelto. El descuento se aplica en ambos casos.',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ('fecha', 'ubicacion', 'descripcion', 'evidencia'):
+            self.fields[name].required = True
+        if self.instance.pk:
+            self.fields['descripcion'].help_text = (
+                f'Descuento fijado al registrar: {self.instance.descuento} punto(s).'
+            )
+        else:
+            from AdminApp.models import ParametroSistema
+            self.fields['descripcion'].help_text = (
+                'Al guardarlo se descuentan '
+                f'{ParametroSistema.obtener(ParametroSistema.Clave.DESCUENTO_RECLAMO)} punto(s) '
+                'del avance del funcionario en ese ítem (parámetro del sistema).'
+            )
+
+    def clean(self):
+        cleaned = super().clean()
+        desempeno = cleaned.get('desempeno')
+        periodos = [desempeno.periodo] if desempeno else []
+        if self.instance.pk and self.instance.periodo_id:
+            periodos.append(self.instance.periodo)
+        if any(periodo.estado == 'cerrado' for periodo in periodos):
+            raise forms.ValidationError(
+                'El período está cerrado: sus resultados quedaron congelados y el reclamo no se puede registrar ni modificar.'
+            )
+        return cleaned
+
+    def save(self, commit=True):
+        record = super().save(commit=False)
+        if record.pk is None:
+            from AdminApp.models import ParametroSistema
+            record.descuento = ParametroSistema.obtener(ParametroSistema.Clave.DESCUENTO_RECLAMO)
+        if commit:
+            record.save()
+            self.save_m2m()
+        return record
 
 # Actualizado 22.11 / HU-34
 class HitoForm(BootstrapFormMixin, forms.ModelForm):

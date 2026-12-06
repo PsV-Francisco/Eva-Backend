@@ -388,6 +388,12 @@ class ParametroSistemaForm(BootstrapFormMixin, forms.Form):
         max_value=Decimal('100'), decimal_places=2, max_digits=6,
         required=False,
     )
+    descuento_reclamo = forms.DecimalField(
+        label='Descuento por reclamo (puntos)', min_value=Decimal('0'),
+        max_value=Decimal('10'), decimal_places=2, max_digits=5,
+        required=False,
+        help_text='Puntos que descuenta cada reclamo completo del avance del funcionario (HU-35).',
+    )
     vigente_desde = forms.DateField(
         label='Vigente desde', required=False,
         widget=forms.DateInput(attrs={'type': 'date'}),
@@ -410,6 +416,7 @@ class ParametroSistemaForm(BootstrapFormMixin, forms.Form):
         )
         initial.setdefault('umbral_rojo', ParametroSistema.obtener(ParametroSistema.Clave.UMBRAL_ROJO))
         initial.setdefault('umbral_ambar', ParametroSistema.obtener(ParametroSistema.Clave.UMBRAL_AMBAR))
+        initial.setdefault('descuento_reclamo', ParametroSistema.obtener(ParametroSistema.Clave.DESCUENTO_RECLAMO))
         initial.setdefault('vigente_desde', timezone.localdate())
         super().__init__(*args, initial=initial, **kwargs)
 
@@ -428,6 +435,8 @@ class ParametroSistemaForm(BootstrapFormMixin, forms.Form):
         if ambar is None:
             ambar = ParametroSistema.obtener(ParametroSistema.Clave.UMBRAL_AMBAR)
             cleaned_data['umbral_ambar'] = ambar
+        if cleaned_data.get('descuento_reclamo') is None:
+            cleaned_data['descuento_reclamo'] = ParametroSistema.obtener(ParametroSistema.Clave.DESCUENTO_RECLAMO)
         if rojo is not None and ambar is not None and rojo >= ambar:
             self.add_error('umbral_rojo', 'El umbral rojo debe ser menor que el umbral ámbar.')
         if not cleaned_data.get('vigente_desde'):

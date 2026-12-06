@@ -445,6 +445,12 @@ def validar_felicitacion(*, felicitacion, autor, nuevo_estado, observaciones='')
             'Esta felicitación ya fue validada y no puede modificarse.'
         )
 
+    if registro.periodo.estado == 'cerrado':
+        # HU-22: un trimestre cerrado conserva sus resultados congelados.
+        raise ValidationError(
+            'El período de esta felicitación está cerrado; ya no se puede validar.'
+        )
+
     if nuevo_estado == Felicitacion.Estado.APROBADA:
         Desempeno.objects.select_for_update().get(
             pk=registro.desempeno_id

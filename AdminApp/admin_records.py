@@ -144,11 +144,14 @@ LIST_SPECS = {
             ('Ítem', 'item__nombre'),
             ('Período', 'periodo__nombre'),
             ('Ubicación', 'ubicacion'),
+            ('Descripción', 'descripcion'),
+            ('Descuento (pts.)', 'descuento'),
             ('Estado', 'estado'),
         ),
         search_fields=(
             'evidencia',
             'ubicacion',
+            'descripcion',
             'estado',
             'desempeno__usuario__email',
             'item__nombre',
@@ -751,6 +754,8 @@ def _related_record_snapshot(spec, record):
     for field_name in ('autor_registro', 'item_registro', 'periodo_registro'):
         if hasattr(record, field_name):
             snapshot[field_name] = getattr(record, field_name)
+    if isinstance(record, Reclamo):
+        snapshot['descuento'] = str(record.descuento)
     return snapshot
 
 
@@ -836,6 +841,13 @@ def _related_record_delete(request, key, record_id):
     before = _related_record_snapshot(spec, record)
     entity = f'{spec.model.__name__}:{record.pk}'
     period = _related_record_period(record)
+    if spec.key in {'felicitaciones', 'reclamos'} and period and period.estado == 'cerrado':
+        # HU-22/HU-35: los resultados de un período cerrado quedan congelados.
+        messages.error(request, 'El período está cerrado: este registro forma parte de sus resultados congelados.')
+        return redirect(
+            f'{reverse(f"administracion:{key}")}'
+            f'?delegacion={_delegation_param(request)}',
+        )
     try:
         with transaction.atomic():
             record.delete()

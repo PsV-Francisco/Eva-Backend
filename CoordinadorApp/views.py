@@ -2,11 +2,13 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db import models
 from django.db.models import Count, Exists, OuterRef
 from django.core.paginator import Paginator
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.utils import timezone
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
@@ -26,6 +28,7 @@ from CoordinadorApp.reporting import consolidated_report_csv_rows
 from CoordinadorApp.authorization_forms import AuthorizationRequestForm
 from CoordinadorApp.services import _authorization_snapshot, _conteo_actividades_puntaje, periodo_vigente
 from CoordinadorApp.services import (clasificar_umbral,consolidar_cumplimientos,resumen_cumplimiento,tendencias_cumplimiento,umbral_delegacion,parametros_periodo,ZERO,mensaje_ponderaciones_incompletas)
+from CoordinadorApp.services import evolucion_periodo
 #Importaciones de Modelos Necesarios
 from DelegadoApp.models import Agenda
 from FuncionarioApp.models import Registro, Vecino
@@ -769,6 +772,112 @@ def _trend_chart(series, threshold):
     return chart_points, ticks, chart_max, threshold_y
 
 
+def _evolucion_chart(rows):
+    """Coordenadas del gráfico de evolución (mismo estilo que el de tendencias)."""
+    if len(rows) < 2:
+        return None
+    max_value = max(max(row['promedio_avance_real'], row['promedio_esperado']) for row in rows)
+    chart_max = max(100, math.ceil(float(max_value) / 25) * 25)
+    left, right, top, bottom = 82, 678, 40, 260
+    height = bottom - top
+    points = []
+    for index, row in enumerate(rows):
+        points.append({
+            **row,
+            'x': round(left + (right - left) * index / (len(rows) - 1)),
+            'real_y': round(bottom - float(row['promedio_avance_real']) * height / chart_max),
+            'esperado_y': round(bottom - float(row['promedio_esperado']) * height / chart_max),
+            'mostrar_etiqueta': len(rows) <= 7 or index % 2 == 0 or index == len(rows) - 1,
+        })
+    ticks = [{'value': value, 'y': round(bottom - value * height / chart_max)} for value in range(0, chart_max + 1, 25)]
+    return {'points': points, 'ticks': ticks}
+
+
+def _analisis_trimestre(request, users, parsed_filters):
+    """
+    HU-22 / RF-031: análisis de un trimestre (abierto o cerrado).
+    - Totales por cargo -> funcionarios del cargo -> detalle por ítem de un funcionario.
+    - Evolución semanal o mensual del avance real frente al esperado.
+    - Si el trimestre está cerrado se usan las reglas congeladas al cerrarlo.
+    """
+    periodos = Periodo.objects.order_by('-fecha_inicio', '-pk')
+    raw_period = request.GET.get('trimestre', '')
+    periodo = periodos.filter(pk=raw_period).first() if raw_period.isdecimal() else None
+    if periodo is None:
+        periodo = periodos.filter(estado=Periodo.Estado.ABIERTO).first() or periodos.first()
+    vista = 'mensual' if request.GET.get('vista') == 'mensual' else 'semanal'
+    if periodo is None:
+        return {'periodos_analisis': periodos, 'vista': vista}
+
+    rules = parametros_periodo(periodo)
+    user_ids = {user.pk for user in users}
+    desempenos = list(
+        Desempeno.objects.filter(periodo=periodo, usuario_id__in=user_ids)
+        .select_related('item', 'periodo', 'usuario').order_by('item__nombre')
+    )
+    counts = _conteo_actividades_puntaje(user_ids, {periodo.pk}) if user_ids else {}
+    por_usuario = defaultdict(list)
+    for row in desempenos:
+        por_usuario[row.usuario_id].append(row)
+    ultimo_registro = dict(
+        Registro.objects.filter(autor_id__in=user_ids, periodo=periodo)
+        .values_list('autor_id').annotate(ultimo=models.Max('fecha')).values_list('autor_id', 'ultimo')
+    ) if user_ids else {}
+
+    funcionarios = []
+    cargos = {}
+    for user in users:
+        summary = resumen_cumplimiento(por_usuario.get(user.pk, ()), counts=counts, cap=rules['tope'])
+        if not summary['items']:
+            continue
+        cargo = user.cargo
+        clasificacion = clasificar_umbral(summary['avance_real'], tiene_items=True, umbral=rules['delegacion'])
+        fila = {
+            'usuario': user,
+            'cargo': cargo,
+            'summary': summary,
+            'clasificacion': clasificacion,
+            'ultimo_registro': ultimo_registro.get(user.pk),
+        }
+        funcionarios.append(fila)
+        clave = cargo.pk if cargo else 0
+        grupo = cargos.setdefault(clave, {
+            'cargo': cargo, 'funcionarios': 0, 'meta_total': Decimal('0'),
+            'puntos': Decimal('0'), 'suma_avance': Decimal('0'), 'sobre': 0,
+        })
+        grupo['funcionarios'] += 1
+        grupo['meta_total'] += summary['total_meta']
+        grupo['puntos'] += summary['total_avance']
+        grupo['suma_avance'] += summary['avance_real']
+        grupo['sobre'] += clasificacion == 'sobre'
+    for grupo in cargos.values():
+        grupo['promedio_avance_real'] = (grupo['suma_avance'] / grupo['funcionarios']).quantize(Decimal('0.01'))
+    detalle = None
+    if parsed_filters.get('funcionario') is not None and len(funcionarios) == 1:
+        detalle = funcionarios[0]
+    evolucion = evolucion_periodo(periodo, desempenos, granularidad=vista, cap=rules['tope'])
+    chart = _evolucion_chart(evolucion)
+    query = {
+        'periodos': request.GET.get('periodos', ''),
+        'delegacion': request.GET.get('delegacion', ''),
+        'trimestre': periodo.pk,
+        'vista': vista,
+    }
+    return {
+        'evolucion_chart': chart,
+        'analisis_qs': urlencode(query),
+        'periodos_analisis': periodos,
+        'periodo_analisis': periodo,
+        'vista': vista,
+        'reglas_analisis': rules,
+        'congelado': periodo.estado == Periodo.Estado.CERRADO,
+        'cargos_analisis': sorted(cargos.values(), key=lambda g: g['cargo'].nombre if g['cargo'] else 'zzz'),
+        'funcionarios_analisis': funcionarios if parsed_filters.get('cargo') is not None or detalle else [],
+        'detalle_funcionario': detalle,
+        'evolucion': evolucion,
+    }
+
+
 @cargo_required('coordinador', 'admin', 'administrador',permission='view_coordinator_trends')
 def tendencias(request):
     """
@@ -853,7 +962,9 @@ def tendencias(request):
             row_count=len(series),
             period=selected_periods[-1] if selected_periods else None,
         )
+    analisis = _analisis_trimestre(request, users, parsed_filters)
     return render(request, 'CoordinadorApp/tendencias.html', {
+        **analisis,
         'sgr_role': 'Coordinación',
         'sidebar_modules': _coordinator_management_modules(),
         'series': series,

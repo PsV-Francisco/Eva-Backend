@@ -284,7 +284,7 @@ def actividades_puntuables(user_ids, period_ids):
 
 
 def _conteo_actividades_puntaje(user_ids, period_ids):
-    """Cuenta actividades y felicitaciones aprobadas que generan puntaje."""
+    """Cuenta actividades y felicitaciones aprobadas que generan puntaje y descuenta reclamos (HU-35)."""
     counts = defaultdict(Decimal)
 
     for reg in actividades_puntuables(user_ids, period_ids):
@@ -311,6 +311,19 @@ def _conteo_actividades_puntaje(user_ids, period_ids):
 
             counts[(usuario_id, item_id, periodo_id)] += Decimal('1')
             totales_por_periodo[clave_periodo] += 1
+
+        # HU-35 / RF-025: cada reclamo completo descuenta los puntos fijados al
+        # registrarlo. El avance nunca baja de 0.
+        from DelegadoApp.models import Reclamo
+
+        descuentos = Reclamo.objects.filter(
+            usuario_id__in=user_ids,
+            periodo_id__in=period_ids,
+            descuento__gt=0,
+        ).values_list('usuario_id', 'item_id', 'periodo_id', 'descuento')
+        for usuario_id, item_id, periodo_id, descuento in descuentos:
+            clave = (usuario_id, item_id, periodo_id)
+            counts[clave] = max(counts[clave] - Decimal(descuento), Decimal('0'))
 
     return dict(counts)
 
@@ -467,8 +480,10 @@ def tendencias_cumplimiento(usuarios, periodos, *, cap, umbral):
         total_avance_esperado = ZERO
         considerados = 0
         sobre_umbral = 0
+        rules = parametros_periodo(periodo)
+        # HU-22: un trimestre cerrado se evalúa con el umbral congelado al cerrarlo.
+        umbral_periodo = rules['delegacion'] if periodo.estado == Periodo.Estado.CERRADO else umbral
         for usuario in usuarios:
-            rules = parametros_periodo(periodo)
             summary = resumen_cumplimiento(performances_by_user_period.get((usuario.pk, periodo.pk), ()),counts=counts,cap=(rules['tope'] if cap is None else cap))
             if not summary['items']:
                 continue
@@ -478,7 +493,7 @@ def tendencias_cumplimiento(usuarios, periodos, *, cap, umbral):
             if clasificar_umbral(
                 summary['avance_real'],
                 tiene_items=True,
-                umbral=umbral,
+                umbral=umbral_periodo,
             ) == 'sobre':
                 sobre_umbral += 1
 
@@ -501,5 +516,116 @@ def tendencias_cumplimiento(usuarios, periodos, *, cap, umbral):
             'promedio_esperado': promedio_esperado,
             'porcentaje_sobre_umbral': porcentaje_sobre,
             'funcionarios_sin_items': len(usuarios) - considerados,
+            'umbral': umbral_periodo,
+            'congelado': periodo.estado == Periodo.Estado.CERRADO,
         })
     return series
+
+
+# ---------------------------------------------------------------------------
+# HU-22 / RF-031: evolución semanal o mensual dentro de un trimestre.
+# ---------------------------------------------------------------------------
+
+def eventos_puntaje(user_ids, period_ids):
+    """
+    Mismos puntos que _conteo_actividades_puntaje, pero con su fecha:
+    [((usuario_id, item_id, periodo_id), fecha, delta), ...].
+    Así se puede reconstruir el avance acumulado a cualquier fecha de corte.
+    """
+    from DelegadoApp.models import Felicitacion, Reclamo
+
+    eventos = []
+    if not user_ids or not period_ids:
+        return eventos
+    for reg in actividades_puntuables(user_ids, period_ids):
+        eventos.append(((reg.autor_id, reg.item_id, reg.periodo_id), reg.fecha, Decimal('1')))
+
+    aprobadas_por_periodo = defaultdict(int)
+    for usuario_id, item_id, periodo_id, fecha in Felicitacion.objects.filter(
+        usuario_id__in=user_ids, periodo_id__in=period_ids, estado=Felicitacion.Estado.APROBADA,
+    ).order_by('fecha', 'pk').values_list('usuario_id', 'item_id', 'periodo_id', 'fecha'):
+        if aprobadas_por_periodo[(usuario_id, periodo_id)] >= 3:
+            continue
+        aprobadas_por_periodo[(usuario_id, periodo_id)] += 1
+        eventos.append(((usuario_id, item_id, periodo_id), fecha, Decimal('1')))
+
+    for usuario_id, item_id, periodo_id, fecha, descuento in Reclamo.objects.filter(
+        usuario_id__in=user_ids, periodo_id__in=period_ids, descuento__gt=0,
+    ).values_list('usuario_id', 'item_id', 'periodo_id', 'fecha', 'descuento'):
+        if fecha is None:
+            continue
+        fecha = timezone.localtime(fecha).date() if timezone.is_aware(fecha) else fecha.date()
+        eventos.append(((usuario_id, item_id, periodo_id), fecha, -Decimal(descuento)))
+    return eventos
+
+
+def cortes_periodo(periodo, granularidad='semanal', hoy=None):
+    """Fechas de corte (fin de cada semana o mes) desde el inicio del período hasta hoy o su término."""
+    hoy = hoy or timezone.localdate()
+    fin = min(periodo.fecha_fin, hoy)
+    if fin < periodo.fecha_inicio:
+        return []
+    cortes = []
+    if granularidad == 'mensual':
+        actual = periodo.fecha_inicio
+        while actual <= fin:
+            siguiente_mes = (actual.replace(day=28) + timedelta(days=4)).replace(day=1)
+            corte = min(siguiente_mes - timedelta(days=1), fin)
+            cortes.append((f'{corte:%m/%Y}', corte))
+            actual = siguiente_mes
+    else:
+        actual = periodo.fecha_inicio
+        numero = 1
+        while actual <= fin:
+            corte = min(actual + timedelta(days=6 - actual.weekday()), fin)
+            cortes.append((f'Semana {numero} (al {corte:%d/%m})', corte))
+            actual = corte + timedelta(days=1)
+            numero += 1
+    return cortes
+
+
+def evolucion_periodo(periodo, desempenos, *, granularidad='semanal', hoy=None, cap=None):
+    """
+    Promedio de avance real de los funcionarios con ítems al cierre de cada semana/mes,
+    con la misma fórmula del tablero (puntos acumulados / meta total, con tope).
+    """
+    desempenos = [row for row in desempenos if row.periodo_id == periodo.pk]
+    if not desempenos:
+        return []
+    rules = parametros_periodo(periodo)
+    cap = Decimal(cap if cap is not None else rules['tope'])
+    user_ids = {row.usuario_id for row in desempenos}
+    eventos = sorted(eventos_puntaje(user_ids, {periodo.pk}), key=lambda evento: evento[1])
+    metas_por_usuario = defaultdict(Decimal)
+    claves_por_usuario = defaultdict(set)
+    for row in desempenos:
+        metas_por_usuario[row.usuario_id] += Decimal(row.meta)
+        claves_por_usuario[row.usuario_id].add((row.usuario_id, row.item_id, row.periodo_id))
+
+    filas = []
+    acumulado = defaultdict(Decimal)
+    indice = 0
+    for etiqueta, corte in cortes_periodo(periodo, granularidad, hoy):
+        puntos_periodo = Decimal('0')
+        while indice < len(eventos) and eventos[indice][1] <= corte:
+            clave, _, delta = eventos[indice]
+            acumulado[clave] += delta
+            puntos_periodo += delta
+            indice += 1
+        avances = []
+        puntos_total = Decimal('0')
+        for usuario_id, meta_total in metas_por_usuario.items():
+            puntos = sum((max(acumulado[clave], Decimal('0')) for clave in claves_por_usuario[usuario_id]), Decimal('0'))
+            puntos_total += puntos
+            avances.append(min(puntos * HUNDRED / meta_total, cap) if meta_total else ZERO)
+        promedio = (sum(avances, ZERO) / Decimal(len(avances))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        filas.append({
+            'etiqueta': etiqueta,
+            'fecha_corte': corte,
+            'puntos_periodo': puntos_periodo,
+            'puntos_acumulados': puntos_total,
+            'meta_total': sum(metas_por_usuario.values(), Decimal('0')),
+            'promedio_avance_real': promedio,
+            'promedio_esperado': porcentaje_esperado(periodo, fecha_corte=corte),
+        })
+    return filas

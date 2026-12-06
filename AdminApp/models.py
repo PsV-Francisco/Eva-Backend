@@ -589,8 +589,23 @@ class Usuario(AbstractUser):
 
 
 
+class HistorialQuerySet(models.QuerySet):
+    """HU-30: la bitácora no se edita ni se borra, tampoco de forma masiva."""
+
+    def update(self, **kwargs):
+        raise ValidationError('Los registros de auditoría son inmutables.')
+
+    def delete(self):
+        raise ValidationError('Los registros de auditoría no se pueden eliminar.')
+
+    update.queryset_only = True
+    delete.queryset_only = True
+
+
 #Modelo del Historial (OK)
 class Historial(models.Model):
+    objects = HistorialQuerySet.as_manager()
+
     id = models.AutoField(primary_key=True, db_column='ID')
     autor = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT, related_name='historiales')
     fecha_modificacion = models.DateTimeField(auto_now_add=True)
@@ -715,6 +730,8 @@ class ParametroSistema(models.Model):
         UMBRAL_ROJO = 'umbral_rojo', 'Umbral mínimo rojo (%)'
         UMBRAL_AMBAR = 'umbral_ambar', 'Umbral mínimo ámbar (%)'
         MAX_DIAS_AUTORIZACION = ('max_dias_autorizacion','Días máximos de autorización de período')
+        # HU-35 / RF-025: puntos que descuenta cada reclamo completo al avance del funcionario.
+        DESCUENTO_RECLAMO = ('descuento_reclamo', 'Descuento por reclamo (puntos)')
 
     clave = models.CharField(max_length=40, choices=Clave.choices, unique=True)
     valor = models.DecimalField(max_digits=6, decimal_places=2)
@@ -732,6 +749,7 @@ class ParametroSistema(models.Model):
                     | models.Q(clave='umbral_delegacion', valor__gte=0, valor__lte=100)
                     | models.Q(clave__in=['umbral_rojo', 'umbral_ambar'], valor__gte=0, valor__lte=100)
                     | models.Q(clave='max_dias_autorizacion', valor__gte=1)
+                    | models.Q(clave='descuento_reclamo', valor__gte=0, valor__lte=10)
                 ),
                 name='parametro_sistema_valor_en_rango',
             ),
@@ -748,6 +766,7 @@ class ParametroSistema(models.Model):
             cls.Clave.UMBRAL_ROJO: 60,
             cls.Clave.UMBRAL_AMBAR: 80,
             cls.Clave.MAX_DIAS_AUTORIZACION: 7,
+            cls.Clave.DESCUENTO_RECLAMO: 1,
         }
         value = cls.objects.filter(
             clave=clave,

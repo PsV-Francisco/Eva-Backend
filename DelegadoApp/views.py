@@ -318,6 +318,8 @@ def home(request):
                     'fecha_compromiso': commitment.fecha_compromiso.isoformat(),
                     'estado': commitment.estado,
                     'observaciones': commitment.observaciones,
+                    # HU-30: la reasignación de responsables queda en la bitácora.
+                    'responsables': sorted(commitment.responsable.values_list('pk', flat=True)),
                 }
             previous_state = commitment.estado if commitment else ''
             previous_responsables = (
@@ -343,6 +345,7 @@ def home(request):
                     'fecha_compromiso': commitment.fecha_compromiso.isoformat(),
                     'estado': commitment.estado,
                     'observaciones': commitment.observaciones,
+                    'responsables': new_responsables,
                 }
                 if previous_state != commitment.estado:
                     HistorialEstadoCompromiso.objects.create(
