@@ -463,7 +463,15 @@ class JuntaVecinoForm(BootstrapFormMixin, forms.ModelForm):
             models.Q(estado=Delegacion.Estado.ACTIVADO) | models.Q(estado__iexact='activo')
         ).order_by('nombre')
 
+        if delegaciones is not None:
+            # Solo las delegaciones que el usuario puede ver: así la organización
+            # creada aparece en su listado y no queda "perdida" en otra delegación.
+            todas_delegaciones = todas_delegaciones.filter(
+                pk__in=delegaciones.values('pk'),
+            )
         self.fields['delegacion'].queryset = todas_delegaciones
+        if not self.is_bound and not self.instance.pk and todas_delegaciones.count() == 1:
+            self.initial.setdefault('delegacion', todas_delegaciones.first().pk)
         self.fields['delegacion'].empty_label = 'Seleccione una delegación'
         self.fields['delegacion'].label_from_instance = lambda obj: obj.nombre
 

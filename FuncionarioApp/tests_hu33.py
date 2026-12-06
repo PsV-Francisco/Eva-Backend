@@ -121,3 +121,34 @@ class OrganizacionComunitariaTests(TestCase):
         )
 
         self.assertNotContains(response, junta.nombre)
+
+    def test_no_permite_crear_en_delegacion_no_autorizada(self):
+        otra = Delegacion.objects.create(nombre='Delegación ajena')
+        territorio = Territorio.objects.create(nombre='Territorio ajeno', delegacion=otra)
+
+        response = self.client.post(
+            reverse('funcionario:juntas'),
+            self.payload(delegacion=otra.pk, territorio=territorio.pk),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(JuntaVecinos.objects.exists())
+        self.assertNotIn(otra, response.context['form'].fields['delegacion'].queryset)
+
+    def test_editar_sin_cambiar_fechas_no_las_desplaza(self):
+        self.client.post(reverse('funcionario:juntas'), self.payload(fecha_constitucion='2010-03-15T14:00'))
+        junta = JuntaVecinos.objects.get()
+        original = junta.fecha_constitucion
+        detalle = self.client.get(reverse('funcionario:detalle_junta_json', args=[junta.pk])).json()
+
+        for _ in range(2):  # guardar dos veces seguidas desde el modal
+            body = dict(detalle, delegacion_id=self.delegation.pk, territorio_id=self.territory.pk)
+            self.client.post(
+                reverse('funcionario:editar_junta_ajax', args=[junta.pk]),
+                data=json.dumps(body), content_type='application/json',
+            )
+            detalle = self.client.get(reverse('funcionario:detalle_junta_json', args=[junta.pk])).json()
+
+        junta.refresh_from_db()
+        self.assertEqual(junta.fecha_constitucion, original)
+        self.assertEqual(detalle['fecha_constitucion'], '2010-03-15T14:00')

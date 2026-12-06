@@ -1443,6 +1443,15 @@ def editar_junta(request, junta_id):
     return _junta_form(request, junta_id)
 
 
+def _fecha_local_input(value):
+    """Fecha para <input type=datetime-local> en hora de Chile (evita que se corra al guardar)."""
+    if not value:
+        return ''
+    if timezone.is_aware(value):
+        value = timezone.localtime(value)
+    return value.strftime('%Y-%m-%dT%H:%M')
+
+
 @cargo_required('funcionario', permission='view_junta_detail')
 @require_GET
 def detalle_junta_json(request, junta_id):
@@ -1455,9 +1464,9 @@ def detalle_junta_json(request, junta_id):
         'nombre': junta.nombre,
         'domicilio_legal': junta.domicilio_legal,
         'socios_activos': junta.socios_activos,
-        'fecha_constitucion': junta.fecha_constitucion.strftime('%Y-%m-%dT%H:%M') if junta.fecha_constitucion else '',
+        'fecha_constitucion': _fecha_local_input(junta.fecha_constitucion),
         'numero_rpj': junta.numero_rpj,
-        'fecha_ingreso': junta.fecha_ingreso.strftime('%Y-%m-%dT%H:%M') if junta.fecha_ingreso else '',
+        'fecha_ingreso': _fecha_local_input(junta.fecha_ingreso),
         'numero_registro': junta.numero_registro,
         'delegacion_id': junta.delegacion_id,
         'territorio_id': junta.territorio_id,

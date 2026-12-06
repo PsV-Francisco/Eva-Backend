@@ -48,6 +48,9 @@ class PlanificacionPonderacionesTests(TestCase):
 
         self.assertContains(response, 'Guardar planificaci')
         self.assertContains(response, 'Incompleta')
+        # Los campos numéricos deben venir con punto decimal (es-cl usa coma y el input queda vacío).
+        self.assertContains(response, f'name="ponderacion_{self.rows[0].pk}" value="40.00"')
+        self.assertContains(response, f'name="meta_{self.rows[0].pk}" value="10.00"')
 
     def test_bloquea_planificacion_que_no_suma_100(self):
         response = self.plan(['40', '30', '20'])
