@@ -1479,7 +1479,8 @@ def solicitudes_autorizacion(request):
                 return redirect('administracion:solicitudes-autorizacion')
             messages.error(request, 'Revisa la fecha de vencimiento y el comentario.')
         elif action == 'rechazar':
-            form = AuthorizationDecisionForm(request.POST)
+            # El rechazo solo necesita el motivo (la fecha de vigencia es propia de la aprobación).
+            form = AuthorizationRevokeForm(request.POST)
             if form.is_valid() and form.cleaned_data['comentario'].strip():
                 solicitud.estado = SolicitudAutorizacionPeriodo.Estado.RECHAZADA
                 solicitud.aprobador = request.user

@@ -65,6 +65,20 @@ class SolicitudAutorizacionTests(TestCase):
         self.assertEqual(authorization_for(self.coordinador, self.periodo, funcionario=self.funcionario), solicitud)
         self.assertTrue(Historial.objects.filter(accion='Aprobar autorización de período').exists())
 
+    def test_administrador_rechaza_con_motivo_sin_fecha(self):
+        self.solicitar()
+        solicitud = SolicitudAutorizacionPeriodo.objects.get()
+        self.client.force_login(self.admin)
+
+        self.client.post(reverse('administracion:solicitudes-autorizacion'), {
+            'solicitud_id': solicitud.pk, 'action': 'rechazar', 'comentario': 'No corresponde.',
+        })
+
+        solicitud.refresh_from_db()
+        self.assertEqual(solicitud.estado, SolicitudAutorizacionPeriodo.Estado.RECHAZADA)
+        self.assertEqual(solicitud.comentario_aprobador, 'No corresponde.')
+        self.assertTrue(Historial.objects.filter(accion='Rechazar autorización de período').exists())
+
     def test_coordinador_cancela_su_solicitud_pendiente(self):
         self.solicitar()
         solicitud = SolicitudAutorizacionPeriodo.objects.get()
