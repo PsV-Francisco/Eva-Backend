@@ -467,3 +467,57 @@ select[multiple], select[size] { min-height: 140px; height: auto; }
 .error-panel { max-width: 640px; margin: 2.5rem auto; text-align: center; }
 .error-panel .error-code { color: var(--accent); font-size: 3rem; font-weight: 800; line-height: 1; margin-bottom: .5rem; }
 .error-panel p { color: var(--muted); }
+/* ===================================================================
+   Paleta del sistema aplicada a Bootstrap y SweetAlert2.
+   Todo color "de serie" (azul, verde, amarillo, cian, morado) se
+   reemplaza por los colores institucionales y del semáforo del SGR.
+   =================================================================== */
+:root, [data-bs-theme=light] {
+  --bs-primary: #ad0000; --bs-primary-rgb: 173, 0, 0;
+  --bs-primary-text-emphasis: #850000; --bs-primary-bg-subtle: #fff0f0; --bs-primary-border-subtle: #e6c6c6;
+  --bs-secondary: #666; --bs-secondary-rgb: 102, 102, 102;
+  --bs-secondary-text-emphasis: #444; --bs-secondary-bg-subtle: #f3f3f3; --bs-secondary-border-subtle: #dedede;
+  --bs-success: #176641; --bs-success-rgb: 23, 102, 65;
+  --bs-success-text-emphasis: #176641; --bs-success-bg-subtle: #d8f1e5; --bs-success-border-subtle: #d8f1e5;
+  --bs-danger: #ad0000; --bs-danger-rgb: 173, 0, 0;
+  --bs-danger-text-emphasis: #8d1f2b; --bs-danger-bg-subtle: #f9dadd; --bs-danger-border-subtle: #e6c6c6;
+  --bs-warning: #d7a329; --bs-warning-rgb: 215, 163, 41;
+  --bs-warning-text-emphasis: #795600; --bs-warning-bg-subtle: #fff0c2; --bs-warning-border-subtle: #ffe08a;
+  --bs-info: #dedede; --bs-info-rgb: 222, 222, 222;
+  --bs-info-text-emphasis: #444; --bs-info-bg-subtle: #f3f3f3; --bs-info-border-subtle: #dedede;
+  --bs-link-color: #ad0000; --bs-link-color-rgb: 173, 0, 0;
+  --bs-link-hover-color: #850000; --bs-link-hover-color-rgb: 133, 0, 0;
+  --bs-focus-ring-color: rgba(173, 0, 0, .25);
+  --bs-form-valid-color: #176641; --bs-form-valid-border-color: #176641;
+  --bs-form-invalid-color: #ad0000; --bs-form-invalid-border-color: #ad0000;
+}
+.btn-success { --bs-btn-bg: #176641; --bs-btn-border-color: #176641; --bs-btn-hover-bg: #16815b; --bs-btn-hover-border-color: #16815b; --bs-btn-active-bg: #176641; --bs-btn-active-border-color: #176641; --bs-btn-disabled-bg: #176641; --bs-btn-disabled-border-color: #176641; --bs-btn-focus-shadow-rgb: 23, 102, 65; }
+.btn-outline-success { --bs-btn-color: #176641; --bs-btn-border-color: #176641; --bs-btn-hover-bg: #176641; --bs-btn-hover-border-color: #176641; --bs-btn-active-bg: #176641; --bs-btn-active-border-color: #176641; --bs-btn-disabled-color: #176641; --bs-btn-disabled-border-color: #176641; --bs-btn-focus-shadow-rgb: 23, 102, 65; }
+.btn-danger { --bs-btn-bg: #ad0000; --bs-btn-border-color: #ad0000; --bs-btn-hover-bg: #850000; --bs-btn-hover-border-color: #850000; --bs-btn-active-bg: #850000; --bs-btn-active-border-color: #850000; --bs-btn-disabled-bg: #ad0000; --bs-btn-disabled-border-color: #ad0000; --bs-btn-focus-shadow-rgb: 173, 0, 0; }
+.btn-outline-danger { --bs-btn-color: #ad0000; --bs-btn-border-color: #ad0000; --bs-btn-hover-bg: #ad0000; --bs-btn-hover-border-color: #ad0000; --bs-btn-active-bg: #850000; --bs-btn-active-border-color: #850000; --bs-btn-disabled-color: #ad0000; --bs-btn-disabled-border-color: #ad0000; --bs-btn-focus-shadow-rgb: 173, 0, 0; }
+.btn-warning { --bs-btn-color: #242424; --bs-btn-bg: #d7a329; --bs-btn-border-color: #d7a329; --bs-btn-hover-color: #242424; --bs-btn-hover-bg: #f4bd52; --bs-btn-hover-border-color: #f4bd52; --bs-btn-active-bg: #d7a329; --bs-btn-active-border-color: #d7a329; --bs-btn-focus-shadow-rgb: 215, 163, 41; }
+.btn-outline-warning { --bs-btn-color: #795600; --bs-btn-border-color: #d7a329; --bs-btn-hover-color: #242424; --bs-btn-hover-bg: #d7a329; --bs-btn-hover-border-color: #d7a329; --bs-btn-active-color: #242424; --bs-btn-active-bg: #d7a329; --bs-btn-active-border-color: #d7a329; --bs-btn-focus-shadow-rgb: 215, 163, 41; }
+.btn-info, .btn-secondary { --bs-btn-color: #fff; --bs-btn-bg: #666; --bs-btn-border-color: #666; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #555; --bs-btn-hover-border-color: #555; --bs-btn-active-bg: #444; --bs-btn-active-border-color: #444; --bs-btn-disabled-bg: #666; --bs-btn-disabled-border-color: #666; --bs-btn-focus-shadow-rgb: 102, 102, 102; }
+.btn-outline-info, .btn-outline-secondary { --bs-btn-color: #666; --bs-btn-border-color: #bbb; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #666; --bs-btn-hover-border-color: #666; --bs-btn-active-color: #fff; --bs-btn-active-bg: #555; --bs-btn-active-border-color: #555; --bs-btn-focus-shadow-rgb: 102, 102, 102; }
+.form-check-input:checked { background-color: #ad0000; border-color: #ad0000; }
+.form-check-input:focus { border-color: #c76b6b; box-shadow: 0 0 0 .2rem rgba(173, 0, 0, .14); }
+.form-range::-webkit-slider-thumb { background-color: #ad0000; }
+.form-range::-moz-range-thumb { background-color: #ad0000; }
+.pagination { --bs-pagination-color: #ad0000; --bs-pagination-hover-color: #850000; --bs-pagination-focus-color: #850000; --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(173, 0, 0, .14); --bs-pagination-active-bg: #ad0000; --bs-pagination-active-border-color: #ad0000; }
+.nav-pills { --bs-nav-pills-link-active-bg: #ad0000; }
+.dropdown-menu { --bs-dropdown-link-active-bg: #ad0000; }
+.list-group { --bs-list-group-active-bg: #ad0000; --bs-list-group-active-border-color: #ad0000; }
+.progress, .progress-stacked { --bs-progress-bar-bg: #ad0000; }
+.swal2-styled.swal2-confirm { background-color: #ad0000; }
+.swal2-styled.swal2-confirm:focus-visible { box-shadow: 0 0 0 3px rgba(173, 0, 0, .3); }
+.swal2-styled.swal2-cancel { background-color: #666; }
+.swal2-styled.swal2-cancel:focus-visible { box-shadow: 0 0 0 3px rgba(102, 102, 102, .3); }
+.swal2-styled.swal2-deny { background-color: #8d1f2b; }
+.swal2-loader { border-color: #ad0000 transparent #ad0000 transparent; }
+.swal2-icon.swal2-error { border-color: #ad0000; color: #ad0000; }
+.swal2-icon.swal2-error [class^=swal2-x-mark-line] { background-color: #ad0000; }
+.swal2-icon.swal2-warning { border-color: #d7a329; color: #d7a329; }
+.swal2-icon.swal2-info, .swal2-icon.swal2-question { border-color: #666; color: #666; }
+.swal2-icon.swal2-success { border-color: #176641; color: #176641; }
+.swal2-icon.swal2-success [class^=swal2-success-line] { background-color: #176641; }
+.swal2-icon.swal2-success .swal2-success-ring { border-color: rgba(23, 102, 65, .3); }

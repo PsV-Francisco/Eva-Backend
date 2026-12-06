@@ -5,9 +5,9 @@
 {% block content %}
 <style>
   :root {
-    --muni-rojo: #B71C1C;
-    --muni-rojo-hover: #8E0000;
-    --muni-rojo-borde: #EF9A9A;
+    --muni-rojo: #AD0000;
+    --muni-rojo-hover: #850000;
+    --muni-rojo-borde: #D8B4B4;
   }
   .text-muni { color: var(--muni-rojo) !important; }
   .bg-muni { background-color: var(--muni-rojo) !important; color: #ffffff !important; }
@@ -19,7 +19,7 @@
   .card-muni-top { border-top: 3px solid var(--muni-rojo) !important; }
   .form-control:focus, .form-select:focus {
     border-color: var(--muni-rojo-borde);
-    box-shadow: 0 0 0 0.2rem rgba(183, 28, 28, 0.18);
+    box-shadow: 0 0 0 0.2rem rgba(173, 0, 0, 0.18);
   }
 </style>
 
@@ -209,7 +209,7 @@ document.addEventListener('DOMContentLoaded', function () {
         icon: "{% if 'error' in message.tags %}error{% elif 'warning' in message.tags %}warning{% else %}success{% endif %}",
         title: "{% if 'error' in message.tags %}Atención{% elif 'warning' in message.tags %}Advertencia{% else %}Operación exitosa{% endif %}",
         text: "{{ message|escapejs }}",
-        confirmButtonColor: "#B71C1C"
+        confirmButtonColor: "#AD0000"
       });
     {% endfor %}
   {% endif %}
@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded', function () {
           icon: 'warning',
           title: 'Campos obligatorios',
           text: 'Debes ingresar el nombre del territorio y seleccionar una delegación.',
-          confirmButtonColor: '#B71C1C'
+          confirmButtonColor: '#AD0000'
         });
       }
     });
@@ -240,7 +240,7 @@ document.addEventListener('DOMContentLoaded', function () {
       title: '¿Eliminar territorio?',
       text: 'Si tiene vecinos, juntas o compromisos asociados no podrá eliminarse.',
       showCancelButton: true,
-      confirmButtonColor: '#B71C1C',
+      confirmButtonColor: '#AD0000',
       cancelButtonText: 'Cancelar',
       confirmButtonText: 'Sí, eliminar'
     }).then(result => {
@@ -323,7 +323,7 @@ document.addEventListener('DOMContentLoaded', function () {
         modalEditar.show();
       })
       .catch(() => {
-        Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudieron cargar los datos del territorio.', confirmButtonColor: '#B71C1C' });
+        Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudieron cargar los datos del territorio.', confirmButtonColor: '#AD0000' });
       });
   });
 
@@ -334,7 +334,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const delegacion_id = document.getElementById('edit_delegacion_id').value;
 
     if (!nombre || !delegacion_id) {
-      Swal.fire({ icon: 'warning', title: 'Campos obligatorios', text: 'El nombre y la delegación son obligatorios.', confirmButtonColor: '#B71C1C' });
+      Swal.fire({ icon: 'warning', title: 'Campos obligatorios', text: 'El nombre y la delegación son obligatorios.', confirmButtonColor: '#AD0000' });
       return;
     }
 
@@ -351,14 +351,14 @@ document.addEventListener('DOMContentLoaded', function () {
       .then(({ ok, body }) => {
         if (ok && body.success) {
           modalEditar.hide();
-          Swal.fire({ icon: 'success', title: 'Actualizado', text: body.message, confirmButtonColor: '#B71C1C' })
+          Swal.fire({ icon: 'success', title: 'Actualizado', text: body.message, confirmButtonColor: '#AD0000' })
             .then(() => filtrarTerritorios());
         } else {
-          Swal.fire({ icon: 'error', title: 'Error de validación', text: body.message || 'No se pudo actualizar.', confirmButtonColor: '#B71C1C' });
+          Swal.fire({ icon: 'error', title: 'Error de validación', text: body.message || 'No se pudo actualizar.', confirmButtonColor: '#AD0000' });
         }
       })
       .catch(() => {
-        Swal.fire({ icon: 'error', title: 'Error', text: 'Error de comunicación con el servidor.', confirmButtonColor: '#B71C1C' });
+        Swal.fire({ icon: 'error', title: 'Error', text: 'Error de comunicación con el servidor.', confirmButtonColor: '#AD0000' });
       });
   });
 });
