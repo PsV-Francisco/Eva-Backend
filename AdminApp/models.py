@@ -1,34 +1,25 @@
 import re
 from django.conf import settings
 from django.contrib.auth.base_user import BaseUserManager
-from django.contrib.auth.models import AbstractUser, Group
+from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.utils import timezone
-import uuid
+#Importaciones Resumen Ejecutivo
+from decimal import Decimal, ROUND_HALF_UP
+from django.db.models import Count, Q
+from CoordinadorApp.models import Desempeno, Periodo
+from DelegadoApp.models import Compromiso
+from FuncionarioApp.models import Registro
+from SupervisorApp.models import Evidencia
 
 # from config.permissions import PERMISSION_CATALOG
 
 
-CRITICAL_CARGO_NAMES = frozenset({
-    'admin',
-    'administrador',
-    'coordinador',
-    'delegado',
-    'funcionario',
-    'supervisor',
-    'verificador',
-    'vistaf',
-    'consulta',
-    'usuario de consulta',
-})
-PROTECTED_ROLE_NAMES = frozenset({
-    'admin',
-    'administrador',
-    'administrador del sistema',
-})
+CRITICAL_CARGO_NAMES = frozenset({'admin','administrador','coordinador','delegado','funcionario','supervisor','verificador','vistaf','consulta','usuario de consulta',})
+PROTECTED_ROLE_NAMES = frozenset({'admin','administrador','administrador del sistema',})
 
 
 def is_critical_cargo_name(name):
@@ -42,10 +33,7 @@ class CargoQuerySet(models.QuerySet):
             if is_critical_cargo_name(cargo.nombre)
         ]
         if protected_cargos:
-            raise ProtectedError(
-                'Los cargos usados por los controles de acceso no se pueden eliminar.',
-                protected_cargos,
-            )
+            raise ProtectedError('Los cargos usados por los controles de acceso no se pueden eliminar.',protected_cargos,)
         return super().delete()
 
 
@@ -58,27 +46,17 @@ class RolQuerySet(models.QuerySet):
         protected_names = Q()
         for name in PROTECTED_ROLE_NAMES:
             protected_names |= Q(nombre__iexact=name)
-        if set(kwargs).intersection({'nombre', 'permisos', 'estado'}) and self.filter(
-            protected_names,
-        ).exists():
-            raise ValidationError(
-                'Un rol reservado no se puede modificar.'
-            )
+        if set(kwargs).intersection({'nombre', 'permisos', 'estado'}) and self.filter(protected_names,).exists():
+            raise ValidationError('Un rol reservado no se puede modificar.')
         return super().update(**kwargs)
 
     def delete(self):
         protected_roles = [
             role for role in self
-            if (
-                role.nombre.strip().casefold() in PROTECTED_ROLE_NAMES
-                or UsuarioRol.objects.filter(rol=role, fecha_fin__isnull=True).exists()
-            )
+            if (role.nombre.strip().casefold() in PROTECTED_ROLE_NAMES or UsuarioRol.objects.filter(rol=role, fecha_fin__isnull=True).exists())
         ]
         if protected_roles:
-            raise ProtectedError(
-                'Los roles reservados o asignados no se pueden eliminar.',
-                protected_roles,
-            )
+            raise ProtectedError('Los roles reservados o asignados no se pueden eliminar.',protected_roles,)
         return super().delete()
 
 
@@ -104,26 +82,15 @@ class UsuarioQuerySet(models.QuerySet):
     def update(self, **kwargs):
         protected_fields = {'is_active', 'is_superuser'}
         if protected_fields.intersection(kwargs) and self.filter(
-            is_active=True,
-        ).filter(_administrator_accounts()).exists():
-            raise ValidationError(
-                'La administración de cuentas con privilegios requiere guardar '
-                'cada cuenta individualmente para proteger al último Administrador.'
-            )
+            is_active=True,).filter(_administrator_accounts()).exists():
+            raise ValidationError('La administración de cuentas con privilegios requiere guardar ' 'cada cuenta individualmente para proteger al último Administrador.')
         return super().update(**kwargs)
 
     def delete(self):
-        active_admins = self.filter(is_active=True).filter(
-            _administrator_accounts(),
-        )
-        total_admins = self.model._default_manager.filter(
-            is_active=True,
-        ).filter(_administrator_accounts()).count()
+        active_admins = self.filter(is_active=True).filter(_administrator_accounts(),)
+        total_admins = self.model._default_manager.filter(is_active=True).filter(_administrator_accounts()).count()
         if total_admins and active_admins.count() >= total_admins:
-            raise ProtectedError(
-                'No se puede eliminar el último Administrador activo.',
-                list(active_admins),
-            )
+            raise ProtectedError('No se puede eliminar el último Administrador activo.',list(active_admins),)
         return super().delete()
 
 
@@ -210,39 +177,20 @@ class Cargo(models.Model):
         super().clean()
         if not self.pk:
             return
-        previous_name = type(self).objects.filter(pk=self.pk).values_list(
-            'nombre', flat=True,
-        ).first()
-        if (
-            previous_name
-            and is_critical_cargo_name(previous_name)
-            and self.nombre != previous_name
-        ):
-            raise ValidationError({
-                'nombre': 'No se puede renombrar un cargo usado por el control de acceso.',
-            })
+        previous_name = type(self).objects.filter(pk=self.pk).values_list('nombre', flat=True,).first()
+        if (previous_name and is_critical_cargo_name(previous_name) and self.nombre != previous_name):
+            raise ValidationError({'nombre': 'No se puede renombrar un cargo usado por el control de acceso.',})
 
     def save(self, *args, **kwargs):
         if self.pk:
-            previous_name = type(self).objects.filter(pk=self.pk).values_list(
-                'nombre', flat=True,
-            ).first()
-            if (
-                previous_name
-                and is_critical_cargo_name(previous_name)
-                and self.nombre != previous_name
-            ):
-                raise ValidationError(
-                    'No se puede renombrar un cargo usado por el control de acceso.'
-                )
+            previous_name = type(self).objects.filter(pk=self.pk).values_list('nombre', flat=True,).first()
+            if (previous_name and is_critical_cargo_name(previous_name) and self.nombre != previous_name):
+                raise ValidationError('No se puede renombrar un cargo usado por el control de acceso.')
         return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         if is_critical_cargo_name(self.nombre):
-            raise ProtectedError(
-                'Los cargos usados por los controles de acceso no se pueden eliminar.',
-                [self],
-            )
+            raise ProtectedError('Los cargos usados por los controles de acceso no se pueden eliminar.',[self],)
         return super().delete(*args, **kwargs)
 
 #UsuarioCargo (OK)
@@ -280,38 +228,18 @@ class Rol(models.Model):
     def save(self, *args, **kwargs):
         normalized_name = self.nombre.strip().casefold()
         if not self.pk and normalized_name in PROTECTED_ROLE_NAMES:
-            raise ValidationError(
-                'El nombre está reservado para roles críticos del sistema.'
-            )
+            raise ValidationError('El nombre está reservado para roles críticos del sistema.')
         if self.pk:
             previous = type(self).objects.filter(pk=self.pk).first()
-            if (
-                previous
-                and previous.nombre.strip().casefold() in PROTECTED_ROLE_NAMES
-                and self.nombre != previous.nombre
-            ):
-                raise ValidationError(
-                    'Un rol reservado no se puede renombrar.'
-                )
-            if (
-                previous
-                and normalized_name in PROTECTED_ROLE_NAMES
-                and normalized_name != previous.nombre.strip().casefold()
-            ):
-                raise ValidationError(
-                    'El nombre está reservado para roles críticos del sistema.'
-                )
+            if (previous and previous.nombre.strip().casefold() in PROTECTED_ROLE_NAMES and self.nombre != previous.nombre):
+                raise ValidationError('Un rol reservado no se puede renombrar.')
+            if (previous and normalized_name in PROTECTED_ROLE_NAMES and normalized_name != previous.nombre.strip().casefold()):
+                raise ValidationError('El nombre está reservado para roles críticos del sistema.')
         return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        if (
-            self.nombre.strip().casefold() in PROTECTED_ROLE_NAMES
-            or UsuarioRol.objects.filter(rol=self, fecha_fin__isnull=True).exists()
-        ):
-            raise ProtectedError(
-                'Los roles reservados o asignados no se pueden eliminar.',
-                [self],
-            )
+        if (self.nombre.strip().casefold() in PROTECTED_ROLE_NAMES or UsuarioRol.objects.filter(rol=self, fecha_fin__isnull=True).exists()):
+            raise ProtectedError('Los roles reservados o asignados no se pueden eliminar.',[self],)
         return super().delete(*args, **kwargs)
 
 #Modelo UsuarioRol ✅
@@ -389,33 +317,20 @@ class Usuario(AbstractUser):
         if self.pk:
             using = kwargs.get('using') or self._state.db or 'default'
             with transaction.atomic(using=using):
-                administrators = type(self).objects.using(using).select_for_update().filter(
-                    is_active=True,
-                ).filter(_administrator_accounts())
+                administrators = type(self).objects.using(using).select_for_update().filter(is_active=True,).filter(_administrator_accounts())
                 previous = administrators.filter(pk=self.pk).exists()
-                remains_administrator = self.is_active and (
-                    self.is_superuser
-                    or UsuarioCargo.objects.using(using).filter(
-                        usuario_id=self.pk,
-                        fecha_fin__isnull=True,
-                    ).filter(
+                remains_administrator = self.is_active and (self.is_superuser or UsuarioCargo.objects.using(using).filter(usuario_id=self.pk,fecha_fin__isnull=True,).filter(
                         Q(cargo__nombre__iexact='admin')
                         | Q(cargo__nombre__iexact='administrador')
-                    ).exists()
-                )
+                    ).exists())
                 if previous and not remains_administrator and administrators.count() <= 1:
-                    raise ValidationError(
-                        'No se puede desactivar, eliminar o degradar al último '
-                        'Administrador activo.'
-                    )
+                    raise ValidationError('No se puede desactivar, eliminar o degradar al último ','Administrador activo.')
                 return super().save(*args, **kwargs)
         return super().save(*args, **kwargs)
     
     @property
     def delegacion_actual(self):
-        return UsuarioDelegacion.objects.filter(
-            usuario=self, fecha_fin__isnull=True,
-        ).select_related('delegacion').order_by('-fecha_inicio', '-pk').first()
+        return UsuarioDelegacion.objects.filter(usuario=self, fecha_fin__isnull=True,).select_related('delegacion').order_by('-fecha_inicio', '-pk').first()
 
     @property
     def delegacion(self):
@@ -429,9 +344,7 @@ class Usuario(AbstractUser):
 
     @property
     def cargo_actual(self):
-        return UsuarioCargo.objects.filter(
-            usuario=self, fecha_fin__isnull=True,
-        ).select_related('cargo').order_by('-fecha_inicio', '-pk').first()
+        return UsuarioCargo.objects.filter(usuario=self, fecha_fin__isnull=True,).select_related('cargo').order_by('-fecha_inicio', '-pk').first()
 
     @property
     def cargo(self):
@@ -445,84 +358,36 @@ class Usuario(AbstractUser):
 
     @property
     def delegaciones_autorizadas(self):
-        return Delegacion.objects.filter(
-            usuariodelegacion__usuario=self,
-            usuariodelegacion__fecha_fin__isnull=True,
-        ).distinct()
+        return Delegacion.objects.filter(usuariodelegacion__usuario=self,usuariodelegacion__fecha_fin__isnull=True,).distinct()
 
     @property
     def roles(self):
-        return Rol.objects.filter(
-            usuariorol__usuario=self,
-            usuariorol__fecha_fin__isnull=True,
-        ).distinct()
+        return Rol.objects.filter(usuariorol__usuario=self,usuariorol__fecha_fin__isnull=True,).distinct()
 
     def delete(self, *args, **kwargs):
         using = kwargs.get('using') or self._state.db or 'default'
         with transaction.atomic(using=using):
-            administrators = type(self).objects.using(using).select_for_update().filter(
-                is_active=True,
-            ).filter(_administrator_accounts())
+            administrators = type(self).objects.using(using).select_for_update().filter(is_active=True,).filter(_administrator_accounts())
             if administrators.filter(pk=self.pk).exists() and administrators.count() <= 1:
-                raise ProtectedError(
-                    'No se puede eliminar al último Administrador activo.',
-                    [self],
-                )
+                raise ProtectedError('No se puede eliminar al último Administrador activo.',[self],)
             return super().delete(*args, **kwargs)
 
-    def crearResumenEjecutivo(self, periodo=None):
-        #Importaciones
-        from decimal import Decimal, ROUND_HALF_UP
-        from django.db.models import Count, Q
-        from CoordinadorApp.models import Desempeno, Periodo
-        from DelegadoApp.models import Compromiso
-        from FuncionarioApp.models import Registro
-        from SupervisorApp.models import Evidencia
-
+    def crearResumenEjecutivo(self, periodo=None): 
         if periodo is None:
-            periodo_actual = Periodo.objects.filter(
-                estado=Periodo.Estado.ABIERTO,
-            ).first()
+            periodo_actual = Periodo.objects.filter(estado=Periodo.Estado.ABIERTO,).first()
         else:
-            periodo_actual = Periodo.objects.filter(
-                pk=getattr(periodo, 'pk', periodo),
-            ).first()
+            periodo_actual = Periodo.objects.filter(pk=getattr(periodo, 'pk', periodo),).first()
 
         delegacion_asignada = self.delegacion_actual
         if delegacion_asignada and periodo_actual:
             delegacion_id = delegacion_asignada.delegacion_id
-            registros = Registro.objects.filter(
-                autor__usuariodelegacion__delegacion_id=delegacion_id,
-                autor__usuariodelegacion__fecha_fin__isnull=True,
-                periodo=periodo_actual,
-            ).select_related('autor', 'item', 'periodo').distinct()
-            desempenos = Desempeno.objects.filter(
-                usuario__usuariodelegacion__delegacion_id=delegacion_id,
-                usuario__usuariodelegacion__fecha_fin__isnull=True,
-                periodo=periodo_actual,
-            ).select_related('usuario', 'item', 'periodo').distinct()
-            compromisos = Compromiso.objects.filter(
-                agenda__delegacion_id=delegacion_id,
-                agenda__periodo=periodo_actual,
-            ).select_related('agenda', 'agenda__periodo').prefetch_related('responsable')
-            evidencias = Evidencia.objects.filter(
-                estado=Evidencia.Estado.PENDIENTE,
-            ).filter(
-                Q(
-                    registro__autor__usuariodelegacion__delegacion_id=delegacion_id,
-                    registro__autor__usuariodelegacion__fecha_fin__isnull=True,
-                    registro__periodo=periodo_actual,
-                )
-                | Q(
-                    compromiso__agenda__delegacion_id=delegacion_id,
-                    compromiso__agenda__periodo=periodo_actual,
-                )
-            )
-            funcionarios_activos = self.__class__.objects.filter(
-                usuariodelegacion__delegacion_id=delegacion_id,
-                usuariodelegacion__fecha_fin__isnull=True,
-                is_active=True,
-            ).distinct().count()
+            registros = Registro.objects.filter(autor__usuariodelegacion__delegacion_id=delegacion_id,autor__usuariodelegacion__fecha_fin__isnull=True,periodo=periodo_actual,).select_related('autor', 'item', 'periodo').distinct()
+            desempenos = Desempeno.objects.filter(usuario__usuariodelegacion__delegacion_id=delegacion_id,usuario__usuariodelegacion__fecha_fin__isnull=True,periodo=periodo_actual,).select_related('usuario', 'item', 'periodo').distinct()
+            compromisos = Compromiso.objects.filter(agenda__delegacion_id=delegacion_id,agenda__periodo=periodo_actual,).select_related('agenda', 'agenda__periodo').prefetch_related('responsable')
+            evidencias = Evidencia.objects.filter(estado=Evidencia.Estado.PENDIENTE,).filter(
+                Q(registro__autor__usuariodelegacion__delegacion_id=delegacion_id,registro__autor__usuariodelegacion__fecha_fin__isnull=True,registro__periodo=periodo_actual,)
+                ,Q(compromiso__agenda__delegacion_id=delegacion_id,compromiso__agenda__periodo=periodo_actual,))
+            funcionarios_activos = self.__class__.objects.filter(usuariodelegacion__delegacion_id=delegacion_id,usuariodelegacion__fecha_fin__isnull=True,is_active=True,).distinct().count()
         else:
             registros = Registro.objects.none()
             desempenos = Desempeno.objects.none()
@@ -537,27 +402,16 @@ class Usuario(AbstractUser):
 
         compromisos_total = sum(compromisos_por_estado.values())
         compromisos_realizados = compromisos_por_estado[Compromiso.Estado.REALIZADO]
-        porcentaje_compromisos_realizados = (
-            (Decimal(compromisos_realizados) * Decimal('100') / Decimal(compromisos_total))
-            .quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            if compromisos_total else Decimal('0.00')
-        )
+        porcentaje_compromisos_realizados = ((Decimal(compromisos_realizados) * Decimal('100') / Decimal(compromisos_total)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            if compromisos_total else Decimal('0.00'))
 
         cumplimiento_por_funcionario = {}
-        for usuario_id, meta, avance, ponderacion in desempenos.values_list(
-            'usuario_id', 'meta', 'avance', 'item__ponderacion',
-        ):
+        for usuario_id, meta, avance, ponderacion in desempenos.values_list('usuario_id', 'meta', 'avance', 'item__ponderacion',):
             if meta and ponderacion is not None:
                 aporte_ponderado = avance * ponderacion / meta
-                cumplimiento_por_funcionario[usuario_id] = (
-                    cumplimiento_por_funcionario.get(usuario_id, Decimal('0'))
-                    + aporte_ponderado
-                )
-        cumplimiento_ponderado_promedio = (
-            (sum(cumplimiento_por_funcionario.values()) / len(cumplimiento_por_funcionario))
-            .quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            if cumplimiento_por_funcionario else Decimal('0.00')
-        )
+                cumplimiento_por_funcionario[usuario_id] = (cumplimiento_por_funcionario.get(usuario_id, Decimal('0')) + aporte_ponderado)
+        cumplimiento_ponderado_promedio = ((sum(cumplimiento_por_funcionario.values()) / len(cumplimiento_por_funcionario)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            if cumplimiento_por_funcionario else Decimal('0.00'))
 
         return {
             'periodo': periodo_actual,
@@ -565,9 +419,7 @@ class Usuario(AbstractUser):
             'indicadores': {
                 'funcionarios_activos': funcionarios_activos,
                 'actividades': registros.count(),
-                'actividades_validadas': registros.filter(
-                    estado=Registro.Estado.VALIDADA,
-                ).count(),
+                'actividades_validadas': registros.filter(estado=Registro.Estado.VALIDADA,).count(),
                 'compromisos': compromisos_total,
                 'compromisos_realizados': compromisos_realizados,
                 'porcentaje_compromisos_realizados': porcentaje_compromisos_realizados,
@@ -588,7 +440,7 @@ class Usuario(AbstractUser):
         return self.get_full_name() or self.email
 
 
-
+#
 class HistorialQuerySet(models.QuerySet):
     """HU-30: la bitácora no se edita ni se borra, tampoco de forma masiva."""
 
@@ -605,7 +457,6 @@ class HistorialQuerySet(models.QuerySet):
 #Modelo del Historial (OK)
 class Historial(models.Model):
     objects = HistorialQuerySet.as_manager()
-
     id = models.AutoField(primary_key=True, db_column='ID')
     autor = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT, related_name='historiales')
     fecha_modificacion = models.DateTimeField(auto_now_add=True)
@@ -744,15 +595,10 @@ class ParametroSistema(models.Model):
         verbose_name_plural = 'parámetros del sistema'
         constraints = [
             models.CheckConstraint(
-                condition=(
-                    models.Q(clave='tope_cumplimiento', valor__gte=100)
-                    | models.Q(clave='umbral_delegacion', valor__gte=0, valor__lte=100)
+                condition=(models.Q(clave='tope_cumplimiento', valor__gte=100),models.Q(clave='umbral_delegacion', valor__gte=0, valor__lte=100)
                     | models.Q(clave__in=['umbral_rojo', 'umbral_ambar'], valor__gte=0, valor__lte=100)
                     | models.Q(clave='max_dias_autorizacion', valor__gte=1)
-                    | models.Q(clave='descuento_reclamo', valor__gte=0, valor__lte=10)
-                ),
-                name='parametro_sistema_valor_en_rango',
-            ),
+                    | models.Q(clave='descuento_reclamo', valor__gte=0, valor__lte=10)),name='parametro_sistema_valor_en_rango',),
         ]
 
     def __str__(self):
@@ -768,10 +614,7 @@ class ParametroSistema(models.Model):
             cls.Clave.MAX_DIAS_AUTORIZACION: 7,
             cls.Clave.DESCUENTO_RECLAMO: 1,
         }
-        value = cls.objects.filter(
-            clave=clave,
-            vigente_desde__lte=timezone.localdate(),
-        ).values_list('valor', flat=True).first()
+        value = cls.objects.filter(clave=clave,vigente_desde__lte=timezone.localdate(),).values_list('valor', flat=True).first()
         return value if value is not None else defaults[clave]
 
 #Modelo Alerta (OK)

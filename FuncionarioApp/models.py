@@ -168,14 +168,7 @@ class Registro(models.Model):
 		# HU-01.6: el tope diario cuenta solo actividades puntuables.
 		if self.autor_id and self.fecha and self.estado != self.Estado.ANULADA and not self.motivo_sin_puntaje:
 			limite = limite_diario_actividades(self.autor)
-			existentes = (
-				type(self)
-				.objects.filter(autor_id=self.autor_id, fecha=self.fecha)
-				.exclude(estado=self.Estado.ANULADA)
-				.exclude(genera_puntaje__iexact='NO')
-				.exclude(pk=self.pk)
-				.count()
-			)
+			existentes = (type(self).objects.filter(autor_id=self.autor_id, fecha=self.fecha).exclude(estado=self.Estado.ANULADA).exclude(genera_puntaje__iexact='NO').exclude(pk=self.pk).count())
 			if existentes >= limite:
 				raise ValidationError({
 					'fecha': f'Has alcanzado el tope máximo de {limite} actividades puntuables para el {self.fecha:%d/%m/%Y}. Las gestiones previas u otras gestiones no cuentan para este tope.',
@@ -183,9 +176,7 @@ class Registro(models.Model):
 
 	def save(self, *args, **kwargs):
 		if self.pk:
-			original_code = type(self).objects.filter(pk=self.pk).values_list(
-				'codigo', flat=True,
-			).first()
+			original_code = type(self).objects.filter(pk=self.pk).values_list('codigo', flat=True,).first()
 			if original_code and original_code != self.codigo:
 				raise ValueError('El código de registro es inmutable.')
 		if self.motivo_sin_puntaje:
@@ -336,11 +327,7 @@ class JuntaVecino(models.Model):
 			errors['socios_activos'] = 'La cantidad no puede ser negativa.'
 		if self.territorio_id and self.territorio.delegacion_id != self.delegacion_id:
 			errors['territorio'] = 'El territorio debe pertenecer a la misma delegación.'
-		if (
-			self.fecha_ingreso
-			and self.fecha_constitucion
-			and self.fecha_ingreso < self.fecha_constitucion
-		):
+		if (self.fecha_ingreso and self.fecha_constitucion and self.fecha_ingreso < self.fecha_constitucion):
 			errors['fecha_ingreso'] = 'La fecha de ingreso no puede ser anterior a la constitución.'
 		if errors:
 			raise ValidationError(errors)
@@ -379,15 +366,8 @@ class CargoJv(models.Model):
 
 def tipo_subtipo_predeterminados(tipo=None):
 	if tipo is None:
-		tipo, _ = Tipo.objects.get_or_create(
-			nombre='Sin tipo',
-			defaults={'estado': Tipo.Estado.ACTIVADO},
-		)
-	subtipo, _ = Subtipo.objects.get_or_create(
-		nombre='Sin subtipo',
-		tipo=tipo,
-		defaults={'estado': Subtipo.Estado.ACTIVADO},
-	)
+		tipo, _ = Tipo.objects.get_or_create(nombre='Sin tipo',defaults={'estado': Tipo.Estado.ACTIVADO})
+	subtipo, _ = Subtipo.objects.get_or_create(nombre='Sin subtipo',tipo=tipo,defaults={'estado': Subtipo.Estado.ACTIVADO})
 	return tipo, subtipo
 
 
@@ -408,42 +388,15 @@ class Carta(models.Model):
 	telefono = models.CharField(max_length=20, blank=True, null=True, db_column='TELEFONO')
 	materia = models.CharField(max_length=255, db_column='MATERIA')
 	fecha_respuesta = models.DateField(blank=True, null=True, db_column='FECHA_RESPUESTA')
-	responsable_seguimiento = models.ForeignKey(
-		settings.AUTH_USER_MODEL,
-		on_delete=models.PROTECT,
-		related_name='cartas_asignadas',
-		db_column='RESPONSABLE_SEGUIMIENTO',
-	)
+	responsable_seguimiento = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name='cartas_asignadas',db_column='RESPONSABLE_SEGUIMIENTO')
 	area_derivada = models.CharField(max_length=160, blank=True, db_column='AREA_DERIVADA')
 	pronunciamiento = models.TextField(blank=True, db_column='PRONUNCIAMIENTO')
 	observaciones = models.TextField(blank=True, db_column='OBSERVACIONES')
-	documento_adjunto = models.ForeignKey(
-		'SupervisorApp.Evidencia',
-		on_delete=models.SET_NULL,
-		null=True,
-		blank=True,
-		related_name='cartas',
-		db_column='DOCUMENTO_ADJUNTO',
-	)
+	documento_adjunto = models.ForeignKey('SupervisorApp.Evidencia',on_delete=models.SET_NULL,null=True,blank=True,related_name='cartas',db_column='DOCUMENTO_ADJUNTO')
 	fecha_cierre = models.DateField(blank=True, null=True, db_column='FECHA_CIERRE')
-	estado = models.CharField(
-		max_length=20,
-		choices=Estado.choices,
-		default=Estado.INGRESADA,
-		db_column='ESTADO',
-	)
-	delegacion = models.ForeignKey(
-		'AdminApp.Delegacion',
-		on_delete=models.PROTECT,
-		related_name='cartas',
-		db_column='DELEGACION',
-	)
-	autor = models.ForeignKey(
-		settings.AUTH_USER_MODEL,
-		on_delete=models.PROTECT,
-		related_name='cartas_creadas',
-		db_column='AUTOR',
-	)
+	estado = models.CharField(max_length=20,choices=Estado.choices,default=Estado.INGRESADA,db_column='ESTADO')
+	delegacion = models.ForeignKey('AdminApp.Delegacion',on_delete=models.PROTECT,related_name='cartas',db_column='DELEGACION')
+	autor = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name='cartas_creadas',db_column='AUTOR')
 	creado = models.DateTimeField(auto_now_add=True)
 	actualizado = models.DateTimeField(auto_now=True)
 
