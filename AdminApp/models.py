@@ -7,13 +7,7 @@ from django.db import models, transaction
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.utils import timezone
-#Importaciones Resumen Ejecutivo
-from decimal import Decimal, ROUND_HALF_UP
-from django.db.models import Count, Q
-from CoordinadorApp.models import Desempeno, Periodo
-from DelegadoApp.models import Compromiso
-from FuncionarioApp.models import Registro
-from SupervisorApp.models import Evidencia
+
 
 # from config.permissions import PERMISSION_CATALOG
 
@@ -372,7 +366,15 @@ class Usuario(AbstractUser):
                 raise ProtectedError('No se puede eliminar al último Administrador activo.',[self],)
             return super().delete(*args, **kwargs)
 
-    def crearResumenEjecutivo(self, periodo=None): 
+    def crearResumenEjecutivo(self, periodo=None):
+        #Importaciones Resumen Ejecutivo
+        from decimal import Decimal, ROUND_HALF_UP
+        from django.db.models import Count, Q
+        from CoordinadorApp.models import Desempeno, Periodo
+        from DelegadoApp.models import Compromiso
+        from FuncionarioApp.models import Registro
+        from SupervisorApp.models import Evidencia
+
         if periodo is None:
             periodo_actual = Periodo.objects.filter(estado=Periodo.Estado.ABIERTO,).first()
         else:
