@@ -597,7 +597,9 @@ class ParametroSistema(models.Model):
         verbose_name_plural = 'parámetros del sistema'
         constraints = [
             models.CheckConstraint(
-                condition=(models.Q(clave='tope_cumplimiento', valor__gte=100),models.Q(clave='umbral_delegacion', valor__gte=0, valor__lte=100)
+                condition=(
+                    models.Q(clave='tope_cumplimiento', valor__gte=100)
+                    | models.Q(clave='umbral_delegacion', valor__gte=0, valor__lte=100)
                     | models.Q(clave__in=['umbral_rojo', 'umbral_ambar'], valor__gte=0, valor__lte=100)
                     | models.Q(clave='max_dias_autorizacion', valor__gte=1)
                     | models.Q(clave='descuento_reclamo', valor__gte=0, valor__lte=10)),name='parametro_sistema_valor_en_rango',),
