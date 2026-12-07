@@ -2,27 +2,19 @@ import secrets
 import string
 from django.conf import settings
 from django.db import models
-
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from AdminApp.models import ParametroSistema
 
 
 # Validación auxiliar para no alterar períodos cerrados (HU-04)
 def _validar_fecha_no_en_periodo_cerrado(fecha, field_name='vigente_desde'):
 	if not fecha:
 		return
-	periodo_cerrado = Periodo.objects.filter(
-		estado=Periodo.Estado.CERRADO,
-		fecha_inicio__lte=fecha,
-		fecha_fin__gte=fecha,
-	).first()
+	periodo_cerrado = Periodo.objects.filter(estado=Periodo.Estado.CERRADO,fecha_inicio__lte=fecha,fecha_fin__gte=fecha,).first()
 	if periodo_cerrado:
 		raise ValidationError({
-			field_name: (
-				f'La fecha {fecha:%d/%m/%Y} pertenece al período cerrado '
-				f'"{periodo_cerrado.nombre}" y no puede modificarse.'
-			)
-		})
+			field_name: (f'La fecha {fecha:%d/%m/%Y} pertenece al período cerrado ', f'"{periodo_cerrado.nombre}" y no puede modificarse.')})
 
 
 #Modelo : Funcion (OK)
@@ -33,11 +25,7 @@ class Funcion(models.Model):
 
 	nombre = models.CharField(max_length=120, unique=True)
 	descripcion = models.TextField(blank=True)
-	estado = models.CharField(
-		max_length=20,
-		choices=Estado.choices,
-		default=Estado.ACTIVO,
-	)
+	estado = models.CharField(max_length=20,choices=Estado.choices,default=Estado.ACTIVO)
 
 	class Meta:
 		ordering = ['nombre']
@@ -57,8 +45,7 @@ class Item(models.Model):
 	codigo = models.CharField(max_length=20, unique=True, null=True)
 	nombre = models.CharField(max_length=120)
 	descripcion = models.TextField(blank=True)
-	
-	estado = models.CharField(max_length=20,choices=Estado.choices,default=Estado.ACTIVO,)
+	estado = models.CharField(max_length=20,choices=Estado.choices,default=Estado.ACTIVO)
 
 	class Meta:
 		ordering = ['nombre']
@@ -95,8 +82,7 @@ class CargoFuncion(models.Model):
 			models.UniqueConstraint(
 				fields=['cargo', 'funcion'],
 				condition=models.Q(vigente_hasta__isnull=True),
-				name='cargo_funcion_vigente_unica',
-			),
+				name='cargo_funcion_vigente_unica',),
 		]
 
 	def clean(self):
@@ -183,11 +169,7 @@ class Periodo(models.Model):
 		# HU-28: guarda siempre el estado en minúsculas ('Abierto' -> 'abierto').
 		# MariaDB compara sin distinguir mayúsculas, pero el código Python sí.
 		self.estado = (self.estado or '').strip().lower() or self.Estado.ABIERTO
-		if self.estado == self.Estado.CERRADO and any(
-			getattr(self, field, None) is None
-			for field in ('semaforo_rojo', 'semaforo_ambar', 'umbral_delegacion', 'tope_cumplimiento')
-		):
-			from AdminApp.models import ParametroSistema
+		if self.estado == self.Estado.CERRADO and any(getattr(self, field, None) is None for field in ('semaforo_rojo', 'semaforo_ambar', 'umbral_delegacion', 'tope_cumplimiento')):
 			self.semaforo_rojo = ParametroSistema.obtener(ParametroSistema.Clave.UMBRAL_ROJO)
 			self.semaforo_ambar = ParametroSistema.obtener(ParametroSistema.Clave.UMBRAL_AMBAR)
 			self.umbral_delegacion = ParametroSistema.obtener(ParametroSistema.Clave.UMBRAL_DELEGACION)
@@ -207,47 +189,16 @@ class SolicitudAutorizacionPeriodo(models.Model):
 		REVOCADA = 'revocada', 'Revocada'
 		VENCIDA = 'vencida', 'Vencida'
 
-	periodo = models.ForeignKey(
-		Periodo,
-		on_delete=models.PROTECT,
-		related_name='solicitudes_autorizacion',
-	)
-	vecino = models.ForeignKey(
-        'FuncionarioApp.Vecino', 
-        on_delete=models.PROTECT, 
-        related_name='vecino_solicitud_autorizacion_periodo', 
-        null=True, 
-        blank=True, 
-        verbose_name='Vecino', 
-        db_column='VECINO'
-    )
+	periodo = models.ForeignKey(Periodo,on_delete=models.PROTECT,related_name='solicitudes_autorizacion')
+	vecino = models.ForeignKey('FuncionarioApp.Vecino', on_delete=models.PROTECT, related_name='vecino_solicitud_autorizacion_periodo', null=True, blank=True, verbose_name='Vecino', db_column='VECINO')
 	# Usuario (Coordinación) que pide la autorización.
-	solicitante = models.ForeignKey(
-		settings.AUTH_USER_MODEL,
-		on_delete=models.PROTECT,
-		null=True,
-		blank=True,
-		related_name='autorizaciones_periodo_solicitadas',
-	)
-	aprobador = models.ForeignKey(
-		settings.AUTH_USER_MODEL,
-		on_delete=models.PROTECT,
-		null=True,
-		blank=True,
-		related_name='autorizaciones_periodo_resueltas',
-	)
-	funcionarios = models.ManyToManyField(
-		settings.AUTH_USER_MODEL,
-		related_name='autorizaciones_periodo_funcionario',
-	)
+	solicitante = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,null=True,blank=True,related_name='autorizaciones_periodo_solicitadas')
+	aprobador = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,null=True,blank=True,related_name='autorizaciones_periodo_resueltas')
+	funcionarios = models.ManyToManyField(settings.AUTH_USER_MODEL,related_name='autorizaciones_periodo_funcionario')
 	alcances = models.JSONField(default=list)
 	motivo = models.TextField()
 	comentario_aprobador = models.TextField(blank=True)
-	estado = models.CharField(
-		max_length=16,
-		choices=Estado.choices,
-		default=Estado.PENDIENTE,
-	)
+	estado = models.CharField(max_length=16,choices=Estado.choices,default=Estado.PENDIENTE)
 	creada_en = models.DateTimeField(auto_now_add=True)
 	decidida_en = models.DateTimeField(null=True, blank=True)
 	vence_en = models.DateTimeField(null=True, blank=True)
@@ -283,7 +234,6 @@ class PeriodoSemana(models.Model):
 
 #Modelo : Desempeño (OK)
 class Desempeno(models.Model):
-	
 	usuario = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name='desempenos',)
 	item = models.ForeignKey(Item, on_delete=models.PROTECT, related_name='desempenos')
 	ponderacion = models.DecimalField(max_digits=5,decimal_places=2,null=True,blank=True,db_column='PONDERACION',)
@@ -299,10 +249,7 @@ class Desempeno(models.Model):
 		verbose_name = 'Desempeño'
 		verbose_name_plural = 'Desempeños'
 		constraints = [
-			models.UniqueConstraint(
-				fields=['usuario', 'item', 'periodo'],
-				name='desempeno_unico_por_usuario_item_periodo',
-			),
+			models.UniqueConstraint(fields=['usuario', 'item', 'periodo'],name='desempeno_unico_por_usuario_item_periodo',),
 			models.CheckConstraint(condition=models.Q(meta__gt=0), name='desempeno_meta_positiva'),
 			models.CheckConstraint(condition=models.Q(avance__gte=0), name='desempeno_avance_no_negativo'),
 		]
@@ -319,7 +266,6 @@ class Desempeno(models.Model):
 
 
 #Modelo : GestionAtencion (OK)
-
 class GestionAtencion(models.Model):
     codigo = models.CharField(max_length=20, unique=True, editable=False)
     fecha = models.DateField(db_column='FECHA')
@@ -403,10 +349,7 @@ class AtencionSocial(models.Model):
 	def dias_desde_etapa_anterior(self):
 		if self.etapa <= 1 or not self.gestion_atencion_id or not self.fecha:
 			return None
-		anterior = AtencionSocial.objects.filter(
-			gestion_atencion_id=self.gestion_atencion_id,
-			etapa=self.etapa - 1,
-		).first()
+		anterior = AtencionSocial.objects.filter(gestion_atencion_id=self.gestion_atencion_id,etapa=self.etapa - 1,).first()
 		if anterior and anterior.fecha:
 			return max((self.fecha.date() - anterior.fecha.date()).days, 0)
 		return None

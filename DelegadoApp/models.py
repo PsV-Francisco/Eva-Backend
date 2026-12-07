@@ -10,7 +10,6 @@ from django.urls import reverse
 
 #Modelo : Agenda (OK)
 class Agenda(models.Model):
-
 	delegacion = models.ForeignKey('AdminApp.Delegacion',on_delete=models.PROTECT,related_name='agendas',)
 	periodo = models.ForeignKey('CoordinadorApp.Periodo',on_delete=models.PROTECT,related_name='agendas',)
 
@@ -129,74 +128,17 @@ class Felicitacion(models.Model):
     evidencia = models.CharField(max_length=1000, db_column='EVIDENCIA')
     fecha = models.DateField(db_column='FECHA')
     ubicacion = models.CharField(max_length=100, db_column='UBICACION')
-
-    estado = models.CharField(
-        max_length=50,
-        choices=Estado.choices,
-        default=Estado.PENDIENTE,
-        db_column='ESTADO',
-    )
-
-    destinatario = models.CharField(
-        max_length=20,
-        choices=Destinatario.choices,
-        default=Destinatario.DELEGACION,
-    )
-
-    vecino = models.ForeignKey(
-        'FuncionarioApp.Vecino',
-        on_delete=models.PROTECT,
-        null=True,
-        blank=True,
-        related_name='felicitaciones',
-    )
-
-    evidencia_adjunto = models.ForeignKey(
-        'SupervisorApp.Evidencia',
-        on_delete=models.PROTECT,
-        null=True,
-        blank=True,
-        related_name='felicitaciones',
-    )
-
-    validado_por = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        null=True,
-        blank=True,
-        related_name='felicitaciones_validadas',
-    )
-
+    estado = models.CharField(max_length=50,choices=Estado.choices,default=Estado.PENDIENTE,db_column='ESTADO')
+    destinatario = models.CharField(max_length=20,choices=Destinatario.choices,default=Destinatario.DELEGACION)
+    vecino = models.ForeignKey('FuncionarioApp.Vecino',on_delete=models.PROTECT,null=True,blank=True,related_name='felicitaciones')
+    evidencia_adjunto = models.ForeignKey('SupervisorApp.Evidencia',on_delete=models.PROTECT,null=True,blank=True,related_name='felicitaciones')
+    validado_por = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,null=True,blank=True,related_name='felicitaciones_validadas')
     fecha_validacion = models.DateTimeField(null=True, blank=True)
     observaciones_validacion = models.TextField(blank=True, default='')
-
-    desempeno = models.ForeignKey(
-        'CoordinadorApp.Desempeno',
-        on_delete=models.PROTECT,
-        db_column='DESEMPEÑO',
-        related_name='felicitaciones',
-    )
-
-    usuario = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        db_column='USUARIO',
-        related_name='felicitaciones',
-    )
-
-    item = models.ForeignKey(
-        'CoordinadorApp.Item',
-        on_delete=models.PROTECT,
-        db_column='ITEM',
-        related_name='felicitaciones',
-    )
-
-    periodo = models.ForeignKey(
-        'CoordinadorApp.Periodo',
-        on_delete=models.PROTECT,
-        db_column='PERIODO',
-        related_name='felicitaciones',
-    )
+    desempeno = models.ForeignKey('CoordinadorApp.Desempeno',on_delete=models.PROTECT,db_column='DESEMPEÑO',related_name='felicitaciones')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,db_column='USUARIO',related_name='felicitaciones')
+    item = models.ForeignKey('CoordinadorApp.Item',on_delete=models.PROTECT,db_column='ITEM',related_name='felicitaciones')
+    periodo = models.ForeignKey('CoordinadorApp.Periodo',on_delete=models.PROTECT,db_column='PERIODO',related_name='felicitaciones')
 
     class Meta:
         db_table = 'felicitacion'
@@ -247,40 +189,14 @@ class Ausencia(models.Model):
         OTRA_JUSTIFICADA = 'otra_justificada', 'Otra ausencia justificada'
 
     fecha = models.DateTimeField(db_column='FECHA')
-    tipo = models.CharField(
-        max_length=32,
-        choices=Tipo.choices,
-        default=Tipo.OTRA_JUSTIFICADA,
-        db_column='TIPO'
-    )
+    tipo = models.CharField(max_length=32,choices=Tipo.choices,default=Tipo.OTRA_JUSTIFICADA,db_column='TIPO')
     fecha_inicio = models.DateField(null=True, blank=True, db_column='FECHA_INICIO')
     fecha_fin = models.DateField(null=True, blank=True, db_column='FECHA_FIN')
     descripcion = models.CharField(max_length=800, db_column='DESCRIPCION')
-
-    desempeno = models.ForeignKey(
-        'CoordinadorApp.Desempeno',
-        on_delete=models.PROTECT,
-        db_column='DESEMPEÑO',
-        related_name='ausencias'
-    )
-    usuario = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        db_column='USUARIO',
-        related_name='ausencias'
-    )
-    item = models.ForeignKey(
-        'CoordinadorApp.Item',
-        on_delete=models.PROTECT,
-        db_column='ITEM',
-        related_name='ausencias'
-    )
-    periodo = models.ForeignKey(
-        'CoordinadorApp.Periodo',
-        on_delete=models.PROTECT,
-        db_column='PERIODO',
-        related_name='ausencias'
-    )
+    desempeno = models.ForeignKey('CoordinadorApp.Desempeno',on_delete=models.PROTECT,db_column='DESEMPEÑO',related_name='ausencias')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,db_column='USUARIO',related_name='ausencias')
+    item = models.ForeignKey('CoordinadorApp.Item',on_delete=models.PROTECT,db_column='ITEM',related_name='ausencias')
+    periodo = models.ForeignKey('CoordinadorApp.Periodo',on_delete=models.PROTECT,db_column='PERIODO',related_name='ausencias')
 
     class Meta:
         db_table = 'ausencia'
@@ -421,10 +337,7 @@ class Hito(models.Model):
 
 	@property
 	def responsables_display(self):
-		return ', '.join(
-			usuario.get_full_name() or usuario.email
-			for usuario in self.responsables.all()
-		)
+		return ', '.join(usuario.get_full_name() or usuario.email for usuario in self.responsables.all())
 
 #Modelo : Informe (OK)
 class Informe(models.Model):
@@ -474,8 +387,7 @@ class HistorialReasignacionCompromiso(models.Model):
 		return ', '.join(
 			users[user_id].get_full_name() or users[user_id].email
 			for user_id in ids
-			if user_id in users
-		) or 'Sin responsables'
+			if user_id in users) or 'Sin responsables'
 
 	@property
 	def responsables_anteriores_display(self):
@@ -511,7 +423,6 @@ class SeguimientoAcceso(models.Model):
 			if not self.seguimiento_token:
 				self.generar_token_seguimiento()
 				self.save()
-			
 			path = reverse('delegado:seguimiento_publico', kwargs={'token': self.seguimiento_token})
 			if request:
 				return request.build_absolute_uri(path)
