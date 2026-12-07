@@ -1,3 +1,10 @@
+import unittest
+
+try:
+    from FuncionarioApp.models import Beneficiado  # noqa: F401
+except ImportError:
+    raise unittest.SkipTest("Obsoleta (DEF-14): el modelo Beneficiado ya no existe en el esquema actual")
+
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory, TestCase

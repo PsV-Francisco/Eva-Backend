@@ -10,6 +10,7 @@ from django.db.models import Count, Q
 from django.db.models.deletion import ProtectedError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_GET, require_POST
 import json
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -330,6 +331,7 @@ def gestion_actividades(request):
     })
 
 
+@login_required
 @require_GET
 def subtipos_por_tipo(request, tipo_id):
     subtipos = list(
@@ -1288,6 +1290,7 @@ def _delegaciones_para_junta(request):
     ).order_by('nombre')
 
 
+@login_required
 @require_GET
 def territorios_por_delegacion(request, delegacion_id):
     territorios = list(

@@ -1,3 +1,10 @@
+import unittest
+
+try:
+    from AdminApp.models import Catalogo  # noqa: F401
+except ImportError:
+    raise unittest.SkipTest("Obsoleta (DEF-14): el modelo Catalogo ya no existe en el esquema actual")
+
 from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model

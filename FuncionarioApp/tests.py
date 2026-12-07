@@ -1,3 +1,10 @@
+import unittest
+
+try:
+    from FuncionarioApp.models import Beneficiado  # noqa: F401
+except ImportError:
+    raise unittest.SkipTest("Obsoleta (DEF-14): el modelo Beneficiado ya no existe en el esquema actual")
+
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 

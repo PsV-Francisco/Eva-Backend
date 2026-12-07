@@ -523,3 +523,7 @@ select[multiple], select[size] { min-height: 140px; height: auto; }
 .swal2-icon.swal2-success { border-color: #176641; color: #176641; }
 .swal2-icon.swal2-success [class^=swal2-success-line] { background-color: #176641; }
 .swal2-icon.swal2-success .swal2-success-ring { border-color: rgba(23, 102, 65, .3); }
+
+/* Textos largos (correos) no se salen del ancho en móvil */
+.section-head > div { min-width: 0; }
+.section-head h2, .section-head h3 { overflow-wrap: anywhere; }
