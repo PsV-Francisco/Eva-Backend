@@ -12,6 +12,8 @@ urlpatterns = [
     #Django Admin
     path('admin/', admin.site.urls),
     path('',password_reset.AccesoView.as_view(),name='login',),
+    #Django RestFramework
+    path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
     #Restauración de Contraseña
     path('accounts/password-reset/',password_reset.solicitar_recuperacion,name='password_reset',),
     path('accounts/password-reset/code/',password_reset.verificar_codigo,name='password_reset_code',),
