@@ -7,6 +7,7 @@ from django.urls import include, path
 from django.views.generic import TemplateView
 from DelegadoApp import views as delegado_views
 from . import delegations, password_reset, views
+from rest_framework_simplejwt.views import (TokenObtainPairView,TokenRefreshView,)
 
 urlpatterns = [
     #Django Admin
@@ -14,6 +15,8 @@ urlpatterns = [
     path('',password_reset.AccesoView.as_view(),name='login',),
     #Django RestFramework
     path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     #Restauración de Contraseña
     path('accounts/password-reset/',password_reset.solicitar_recuperacion,name='password_reset',),
     path('accounts/password-reset/code/',password_reset.verificar_codigo,name='password_reset_code',),
