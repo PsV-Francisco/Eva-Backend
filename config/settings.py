@@ -10,10 +10,7 @@ TEMPLATES_DIR = BASE_DIR / 'templates'
 LEGACY_TEMPLATES_DIR = BASE_DIR / 'Templates'
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
-    raise ImproperlyConfigured(
-        'La variable DJANGO_SECRET_KEY es obligatoria. '
-        'Configúrala en el entorno o en el archivo .env antes de iniciar SGR.'
-    )
+    raise ImproperlyConfigured('La variable DJANGO_SECRET_KEY es obligatoria. ' 'Configúrala en el entorno o en el archivo .env antes de iniciar SGR.')
 DEBUG = os.environ.get('DEBUG','False') == 'True'
 default_allowed_hosts = ('localhost,127.0.0.1' if DEBUG else '3.228.118.5')
 ALLOWED_HOSTS = [host.strip() for host in os.environ.get('ALLOWED_HOSTS', default_allowed_hosts).split(',')
@@ -37,6 +34,7 @@ INSTALLED_APPS = [
     'AdminApp',
     'VistaFApp',
     'rest_framework',
+    'drf_spectacular',
 ]
 AUTH_USER_MODEL = 'AdminApp.Usuario'
 LOGIN_URL = '/'
@@ -144,6 +142,7 @@ REST_FRAMEWORK = {
         'rest_framework_simplejwt.authentication.JWTAuthentication',
         'rest_framework.authentication.SessionAuthentication',
     ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 #Configuración del JWT
 SIMPLE_JWT = {
@@ -152,4 +151,23 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': False,
     'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
+#Configuración Spectacular
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'API RESTful - Sistema de Gestión',
+    'DESCRIPTION': 'Documentación oficial de endpoints, mantenedores y transacciones con autenticación JWT.',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True,
+    'SECURITY': [{'jwtAuth': []}],
+    'APPEND_COMPONENTS': {
+        'securitySchemes': {
+            'jwtAuth': {
+                'type': 'http',
+                'scheme': 'bearer',
+                'bearerFormat': 'JWT',
+            }
+        }
+    },
 }
