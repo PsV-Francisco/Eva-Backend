@@ -167,7 +167,7 @@
               </div>
             </div>
             <div class="col-sm-5 col-md-3">
-              <select id="filtroEstadoItems" class="form-select">
+              <select id="filtroEstadoItems" class="form-select" aria-label="Filtrar ítems por estado">
                 <option value="">Todos los estados</option>
                 <option value="activo" {% if estado_filtro == 'activo' %}selected{% endif %}>Activado</option>
                 <option value="inactivo" {% if estado_filtro == 'inactivo' %}selected{% endif %}>Desactivado</option>

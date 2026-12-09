@@ -28,51 +28,51 @@
         
         <div class="row g-3">
           <div class="col-md-4">
-            <label class="form-label">Fecha de Actividad *</label>
+            <label class="form-label" for="{{ form.fecha.id_for_label }}">Fecha de Actividad *</label>
             {{ form.fecha }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Período *</label>
+            <label class="form-label" for="{{ form.periodo.id_for_label }}">Período *</label>
             {{ form.periodo }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Ítem de Medición *</label>
+            <label class="form-label" for="{{ form.item.id_for_label }}">Ítem de Medición *</label>
             {{ form.item }}
           </div>
 
           <div class="col-md-4">
-            <label class="form-label">Tipo *</label>
+            <label class="form-label" for="{{ form.tipo.id_for_label }}">Tipo *</label>
             {{ form.tipo }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Subtipo *</label>
+            <label class="form-label" for="{{ form.subtipo.id_for_label }}">Subtipo *</label>
             {{ form.subtipo }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Vecino Registrado (Autocompletar)</label>
+            <label class="form-label" for="{{ form.vecino.id_for_label }}">Vecino Registrado (Autocompletar)</label>
             {{ form.vecino }}
           </div>
 
           <div class="col-md-4">
-            <label class="form-label">Contacto</label>
+            <label class="form-label" for="{{ form.contacto.id_for_label }}">Contacto</label>
             {{ form.contacto }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Teléfono</label>
+            <label class="form-label" for="{{ form.telefono.id_for_label }}">Teléfono</label>
             {{ form.telefono }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Actividad / Solicitud *</label>
+            <label class="form-label" for="{{ form.descripcion.id_for_label }}">Actividad / Solicitud *</label>
             {{ form.descripcion }}
           </div>
 
           <div class="col-md-12">
-            <label class="form-label">Acción Realizada</label>
+            <label class="form-label" for="{{ form.accion.id_for_label }}">Acción Realizada</label>
             {{ form.accion }}
           </div>
 
           <div class="col-md-4">
-            <label class="form-label">Hito Asociado (Opcional)</label>
+            <label class="form-label" for="{{ form.hito.id_for_label }}">Hito Asociado (Opcional)</label>
             {{ form.hito }}
             <div class="form-text">{{ form.hito.help_text }}</div>
           </div>
@@ -84,7 +84,7 @@
           </div>
 
           <div class="col-md-4">
-            <label class="form-label">Archivo de Evidencia (Opcional)</label>
+            <label class="form-label" for="{{ form.evidencia.id_for_label }}">Archivo de Evidencia (Opcional)</label>
             {{ form.evidencia }}
             <div class="form-text">JPG, PNG o PDF. Máximo 5 MB.</div>
           </div>
@@ -208,11 +208,11 @@
 
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="form-label">Fecha de Actividad *</label>
+              <label class="form-label" for="edit-fecha">Fecha de Actividad *</label>
               <input type="date" class="form-control" id="edit-fecha" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Período *</label>
+              <label class="form-label" for="edit-periodo">Período *</label>
               <select class="form-select" id="edit-periodo" required>
                 {% for p in periodos %}
                 <option value="{{ p.pk }}">{{ p.nombre }}</option>
@@ -220,7 +220,7 @@
               </select>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Ítem de Medición *</label>
+              <label class="form-label" for="edit-item">Ítem de Medición *</label>
               <select class="form-select" id="edit-item" required>
                 {% for item in items %}
                 <option value="{{ item.pk }}">{{ item.nombre }}</option>
@@ -229,7 +229,7 @@
             </div>
 
             <div class="col-md-6">
-              <label class="form-label">Tipo *</label>
+              <label class="form-label" for="edit-tipo">Tipo *</label>
               <select class="form-select" id="edit-tipo" required>
                 <option value="">Seleccione un tipo</option>
                 {% for tipo in tipos %}
@@ -238,28 +238,28 @@
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Subtipo *</label>
+              <label class="form-label" for="edit-subtipo">Subtipo *</label>
               <select class="form-select" id="edit-subtipo" required>
                 <option value="">Seleccione un tipo primero</option>
               </select>
             </div>
 
             <div class="col-md-6">
-              <label class="form-label">Contacto</label>
+              <label class="form-label" for="edit-contacto">Contacto</label>
               <input type="text" class="form-control" id="edit-contacto">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Teléfono</label>
+              <label class="form-label" for="edit-telefono">Teléfono</label>
               <input type="text" class="form-control" id="edit-telefono">
             </div>
 
             <div class="col-md-12">
-              <label class="form-label">Actividad / Solicitud *</label>
+              <label class="form-label" for="edit-descripcion">Actividad / Solicitud *</label>
               <input type="text" class="form-control" id="edit-descripcion" required>
             </div>
 
             <div class="col-md-12">
-              <label class="form-label">Acción Realizada</label>
+              <label class="form-label" for="edit-accion">Acción Realizada</label>
               <textarea class="form-control" id="edit-accion" rows="3"></textarea>
             </div>
 

@@ -25,47 +25,47 @@
       {% endif %}
         <div class="row g-3">
       <div class="col-md-4">
-        <label class="form-label">Tipo de organización *</label>
+        <label class="form-label" for="{{ form.tipo.id_for_label }}">Tipo de organización *</label>
         {{ form.tipo }}
       </div>
       <div class="col-md-8">
-        <label class="form-label">Nombre *</label>
+        <label class="form-label" for="{{ form.nombre.id_for_label }}">Nombre *</label>
       {{ form.nombre }}
       </div>
     <div class="col-md-6">
-      <label class="form-label">Domicilio Legal *</label>
+      <label class="form-label" for="{{ form.domicilio_legal.id_for_label }}">Domicilio Legal *</label>
       {{ form.domicilio_legal }}
     </div>
     <div class="col-md-4">
-      <label class="form-label">Número RPJ *</label>
+      <label class="form-label" for="{{ form.numero_rpj.id_for_label }}">Número RPJ *</label>
       {{ form.numero_rpj }}
     </div>
     <div class="col-md-4">
-      <label class="form-label">Socios Activos</label>
+      <label class="form-label" for="{{ form.socios_activos.id_for_label }}">Socios Activos</label>
       {{ form.socios_activos }}
     </div>
     <div class="col-md-4">
-      <label class="form-label">Número Registro</label>
+      <label class="form-label" for="{{ form.numero_registro.id_for_label }}">Número Registro</label>
       {{ form.numero_registro }}
     </div>
     <div class="col-md-6">
-      <label class="form-label">Fecha Constitución</label>
+      <label class="form-label" for="{{ form.fecha_constitucion.id_for_label }}">Fecha Constitución</label>
       {{ form.fecha_constitucion }}
     </div>
     <div class="col-md-6">
-      <label class="form-label">Fecha de inscripción</label>
+      <label class="form-label" for="{{ form.fecha_ingreso.id_for_label }}">Fecha de inscripción</label>
       {{ form.fecha_ingreso }}
     </div>
     <div class="col-md-6">
-      <label class="form-label">Delegación *</label>
+      <label class="form-label" for="{{ form.delegacion.id_for_label }}">Delegación *</label>
       {{ form.delegacion }}
     </div>
     <div class="col-md-6">
-      <label class="form-label">Territorio *</label>
+      <label class="form-label" for="{{ form.territorio.id_for_label }}">Territorio *</label>
       {{ form.territorio }}
     </div>
     <div class="col-md-6">
-      <label class="form-label">Estado</label>
+      <label class="form-label" for="{{ form.estado.id_for_label }}">Estado</label>
       {{ form.estado }}
     </div>
   </div>
@@ -164,51 +164,51 @@
           <input type="hidden" id="edit-junta-id">
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="form-label">Código</label>
+              <label class="form-label" for="edit-junta-codigo">Código</label>
               <input type="text" class="form-control" id="edit-junta-codigo" readonly>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Tipo de organización *</label>
+              <label class="form-label" for="edit-junta-tipo">Tipo de organización *</label>
               <select class="form-select" id="edit-junta-tipo">
                 {% for value, label in tipos_organizacion %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
               </select>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Estado</label>
+              <label class="form-label" for="edit-junta-estado">Estado</label>
               <select class="form-select" id="edit-junta-estado">
                 {% for value, label in estados_organizacion %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Nombre *</label>
+              <label class="form-label" for="edit-junta-nombre">Nombre *</label>
               <input type="text" class="form-control" id="edit-junta-nombre" required>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Domicilio Legal *</label>
+              <label class="form-label" for="edit-junta-domicilio">Domicilio Legal *</label>
               <input type="text" class="form-control" id="edit-junta-domicilio" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Número RPJ *</label>
+              <label class="form-label" for="edit-junta-rpj">Número RPJ *</label>
               <input type="number" class="form-control" id="edit-junta-rpj" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Socios Activos</label>
+              <label class="form-label" for="edit-junta-socios">Socios Activos</label>
               <input type="number" class="form-control" id="edit-junta-socios">
             </div>
             <div class="col-md-4">
-              <label class="form-label">Número Registro</label>
+              <label class="form-label" for="edit-junta-registro">Número Registro</label>
               <input type="number" class="form-control" id="edit-junta-registro">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Fecha Constitución</label>
+              <label class="form-label" for="edit-junta-constitucion">Fecha Constitución</label>
               <input type="datetime-local" class="form-control" id="edit-junta-constitucion">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Fecha de inscripción</label>
+              <label class="form-label" for="edit-junta-ingreso">Fecha de inscripción</label>
               <input type="datetime-local" class="form-control" id="edit-junta-ingreso">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Delegación *</label>
+              <label class="form-label" for="edit-junta-delegacion">Delegación *</label>
               <select class="form-select" id="edit-junta-delegacion" required>
                 {% for del in delegaciones %}
                 <option value="{{ del.pk }}">{{ del.nombre }}</option>
@@ -216,7 +216,7 @@
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Territorio *</label>
+              <label class="form-label" for="edit-junta-territorio">Territorio *</label>
               <select class="form-select" id="edit-junta-territorio" required></select>
             </div>
           </div>

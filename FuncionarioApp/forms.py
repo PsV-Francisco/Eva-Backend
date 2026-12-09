@@ -51,6 +51,9 @@ def _set_tipo_subtipo_choices(form, instance=None):
     if instance and instance.pk and instance.subtipo_id:
         subtipos = subtipos | Subtipo.objects.filter(pk=instance.subtipo_id)
     form.fields['subtipo'].queryset = subtipos.distinct().order_by('nombre')
+    # Solo se listan catálogos activos: se muestra el nombre, igual que al recargar los subtipos por tipo.
+    form.fields['tipo'].label_from_instance = lambda obj: obj.nombre
+    form.fields['subtipo'].label_from_instance = lambda obj: obj.nombre
 
 
 # HU-34: las actividades realizadas dentro de un hito son solicitudes internas.

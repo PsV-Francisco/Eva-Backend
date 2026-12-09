@@ -19,7 +19,8 @@ def validate_evidence_file(uploaded_file):
 
     if extension in ALLOWED_IMAGE_FORMATS:
         try:
-            image = Image.open(uploaded_file)
+            # Solo se cargan los decodificadores JPEG y PNG: un archivo disfrazado no llega a otros formatos.
+            image = Image.open(uploaded_file, formats=['JPEG', 'PNG'])
             image.verify()
             if image.format != ALLOWED_IMAGE_FORMATS[extension]:
                 raise forms.ValidationError('El contenido no coincide con el formato de imagen indicado.')

@@ -120,7 +120,8 @@ class Registro(models.Model):
 	descripcion = models.CharField(max_length=240,db_column='DESCRIPCION')
 	vecino = models.ForeignKey('Vecino',on_delete=models.SET_NULL,null=True,blank=True,db_column='VECINO',related_name='registros')
 	contacto = models.CharField(max_length=160, blank=True,db_column='CONTACTO')
-	telefono = models.IntegerField(blank=True, null=True,db_column='TELEFONO')
+	# Texto y no entero: un celular con código de país (56 9 XXXX XXXX) supera el máximo de INT (2147483647).
+	telefono = models.CharField(max_length=15, blank=True, null=True, db_column='TELEFONO')
 	accion = models.TextField(blank=True,db_column='ACCION')
 	autor = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,db_column='AUTOR',related_name='registros',)
 	estado = models.CharField(max_length=16, choices=Estado.choices, default=Estado.PENDIENTE,db_column='ESTADO')

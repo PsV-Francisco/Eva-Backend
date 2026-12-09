@@ -19,32 +19,32 @@
         {% csrf_token %}
         <div class="row g-3">
           <div class="col-md-4">
-            <label class="form-label">RUT *</label>
+            <label class="form-label" for="{{ form.rut.id_for_label }}">RUT *</label>
             {{ form.rut }}
             <div class="form-text">Ej: 12345678-9 (Sin puntos, con guión y DV)</div>
           </div>
           <div class="col-md-4">
-            <label class="form-label">Nombre *</label>
+            <label class="form-label" for="{{ form.nombre.id_for_label }}">Nombre *</label>
             {{ form.nombre }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Teléfono</label>
+            <label class="form-label" for="{{ form.telefono.id_for_label }}">Teléfono</label>
             {{ form.telefono }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Dirección (opcional)</label>
+            <label class="form-label" for="{{ form.direccion.id_for_label }}">Dirección (opcional)</label>
             {{ form.direccion }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Delegación *</label>
+            <label class="form-label" for="{{ form.delegacion.id_for_label }}">Delegación *</label>
             {{ form.delegacion }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Territorio *</label>
+            <label class="form-label" for="{{ form.territorio.id_for_label }}">Territorio *</label>
             {{ form.territorio }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Junta de Vecinos *</label>
+            <label class="form-label" for="{{ form.junta_vecino.id_for_label }}">Junta de Vecinos *</label>
             {{ form.junta_vecino }}
           </div>
           <div class="col-md-4 d-flex align-items-center mt-4">
@@ -56,11 +56,11 @@
             </div>
           </div>
           <div class="col-md-4" id="wrapper-cargo-jv" style="display: none;">
-            <label class="form-label">Cargo en Junta (Catálogo) *</label>
+            <label class="form-label" for="{{ form.cargo_jv.id_for_label }}">Cargo en Junta (Catálogo) *</label>
             {{ form.cargo_jv }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Estado *</label>
+            <label class="form-label" for="{{ form.estado.id_for_label }}">Estado *</label>
             {{ form.estado }}
           </div>
         </div>
@@ -161,23 +161,23 @@
           <input type="hidden" id="edit-vecino-id">
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label">RUT *</label>
+              <label class="form-label" for="edit-rut">RUT *</label>
               <input type="text" class="form-control" id="edit-rut" placeholder="12345678-9" required>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Nombre *</label>
+              <label class="form-label" for="edit-nombre">Nombre *</label>
               <input type="text" class="form-control" id="edit-nombre" required>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Teléfono</label>
+              <label class="form-label" for="edit-telefono">Teléfono</label>
               <input type="text" class="form-control" id="edit-telefono">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Dirección (opcional)</label>
+              <label class="form-label" for="edit-direccion">Dirección (opcional)</label>
               <input type="text" class="form-control" id="edit-direccion">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Delegación *</label>
+              <label class="form-label" for="edit-delegacion">Delegación *</label>
               <select class="form-select" id="edit-delegacion" required>
                 {% for del in delegaciones %}
                 <option value="{{ del.pk }}">{{ del.nombre }}</option>
@@ -185,11 +185,11 @@
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Territorio *</label>
+              <label class="form-label" for="edit-territorio">Territorio *</label>
               <select class="form-select" id="edit-territorio" required></select>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Junta de Vecinos *</label>
+              <label class="form-label" for="edit-junta">Junta de Vecinos *</label>
               <select class="form-select" id="edit-junta" required></select>
             </div>
             <div class="col-md-6 d-flex align-items-center mt-4">
@@ -201,11 +201,11 @@
               </div>
             </div>
             <div class="col-md-6" id="edit-wrapper-cargo" style="display: none;">
-              <label class="form-label">Cargo en Junta (Catálogo) *</label>
+              <label class="form-label" for="edit-cargo">Cargo en Junta (Catálogo) *</label>
               <select class="form-select" id="edit-cargo"></select>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Estado *</label>
+              <label class="form-label" for="edit-estado">Estado *</label>
               <select class="form-select" id="edit-estado" required>
                 <option value="ACTIVADO">ACTIVADO</option>
                 <option value="DESACTIVADO">DESACTIVADO</option>

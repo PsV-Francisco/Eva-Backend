@@ -104,7 +104,12 @@ def _manual_screens(manual_data):
 @login_required
 def manual(request, role=None):
     user_cargo = request.user.cargo
-    user_cargo_key = _manual_key(getattr(user_cargo, 'nombre', '')) if user_cargo else ''
+    cargo_name = getattr(user_cargo, 'nombre', '') if user_cargo else ''
+    if not cargo_name:
+        # Igual que el encabezado: sin cargo vigente se usa el primer rol activo (p. ej. Encargado Área Social).
+        first_role = next(iter(roles_activos(request.user)), None)
+        cargo_name = getattr(first_role, 'nombre', '') if first_role else ''
+    user_cargo_key = _manual_key(cargo_name)
     is_admin = user_cargo_key == 'administrador' or request.user.is_superuser
 
     if role is None:

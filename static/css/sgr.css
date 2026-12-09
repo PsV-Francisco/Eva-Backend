@@ -527,3 +527,6 @@ select[multiple], select[size] { min-height: 140px; height: auto; }
 /* Textos largos (correos) no se salen del ancho en móvil */
 .section-head > div { min-width: 0; }
 .section-head h2, .section-head h3 { overflow-wrap: anywhere; }
+
+/* <code> (RUT, códigos) con color de la paleta; el rosado de Bootstrap no alcanzaba el contraste mínimo AA */
+code { color: var(--accent); }

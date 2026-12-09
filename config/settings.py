@@ -143,6 +143,15 @@ REST_FRAMEWORK = {
         'rest_framework.authentication.SessionAuthentication',
     ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    # Límite de intentos para la emisión de tokens (evita fuerza bruta sobre /api/token/).
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': os.environ.get('API_THROTTLE_ANON', '20/min'),
+        'user': os.environ.get('API_THROTTLE_USER', '120/min'),
+    },
 }
 #Configuración del JWT
 SIMPLE_JWT = {
@@ -151,6 +160,8 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': False,
     'AUTH_HEADER_TYPES': ('Bearer',),
+    # La llave primaria de Usuario es UUID, no id; sin esto /api/token/ responde 500.
+    'USER_ID_FIELD': 'uuid',
 }
 
 #Configuración Spectacular
@@ -159,6 +170,8 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'Documentación oficial de endpoints, mantenedores y transacciones con autenticación JWT.',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    # La documentación de la API solo se muestra a usuarios autenticados.
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.IsAuthenticated'],
     'COMPONENT_SPLIT_REQUEST': True,
     'SECURITY': [{'jwtAuth': []}],
     'APPEND_COMPONENTS': {

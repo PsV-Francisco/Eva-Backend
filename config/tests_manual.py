@@ -81,3 +81,14 @@ class ManualTests(TestCase):
 
         for url in ('funcionario:juntas', 'funcionario:vecinos', 'funcionario:tubo_cartas'):
             self.assertContains(response, f'href="{reverse(url)}"')
+
+    def test_usuario_sin_cargo_con_rol_activo_abre_el_manual_de_su_rol(self):
+        """Caso de producción: Encargado Área Social asignado como rol, sin cargo vigente (antes 403)."""
+        from AdminApp.models import Rol, UsuarioRol
+
+        usuario = create_user(email='rol-social@sgr.test', password='Sgr-Test-Password-418!', delegacion=self.delegacion)
+        UsuarioRol.objects.create(usuario=usuario, rol=Rol.objects.create(nombre='Encargado Área Social'))
+        self.client.force_login(usuario)
+        response = self.client.get(reverse('manual'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['role_key'], 'funcionario')

@@ -17,7 +17,7 @@
 	  <input class="form-control" type="search" name="q" value="{{ request.GET.q }}" placeholder="Buscar código o actividad">
 	  <input class="form-control" type="date" name="desde" value="{{ request.GET.desde }}" aria-label="Desde">
 	  <input class="form-control" type="date" name="hasta" value="{{ request.GET.hasta }}" aria-label="Hasta">
-	  <select class="form-select" name="sort"><option value="fecha"{% if sort == 'fecha' %} selected{% endif %}>Fecha</option><option value="estado"{% if sort == 'estado' %} selected{% endif %}>Estado</option></select>
+	  <select class="form-select" name="sort" aria-label="Ordenar por"><option value="fecha"{% if sort == 'fecha' %} selected{% endif %}>Fecha</option><option value="estado"{% if sort == 'estado' %} selected{% endif %}>Estado</option></select>
 	  <button class="btn btn-primary" type="submit">Filtrar</button>
 	  <a class="btn btn-outline-secondary" href="{% url 'supervisor:home' %}">Limpiar filtros</a>
 	</form>

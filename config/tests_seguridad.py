@@ -195,3 +195,96 @@ class AjustesDeSeguridadTests(TestCase):
 
     def test_debug_desactivado_por_defecto(self):
         self.assertFalse(settings.DEBUG)
+
+
+class ArchivosDeEvidenciaTests(TestCase):
+    """CS-10: solo se aceptan imágenes JPG/PNG y PDF reales de hasta 5 MB."""
+
+    def _archivo(self, nombre, contenido):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return SimpleUploadedFile(nombre, contenido)
+
+    def _png(self):
+        import io
+        from PIL import Image
+        buffer = io.BytesIO()
+        Image.new('RGB', (4, 4), (173, 0, 0)).save(buffer, format='PNG')
+        return buffer.getvalue()
+
+    def test_archivos_rechazados(self):
+        from django import forms
+        from SupervisorApp.files import MAX_EVIDENCE_SIZE, validate_evidence_file
+
+        casos = (
+            ('programa.exe', b'MZ\x90\x00', 'Usa una imagen JPG/PNG o un documento PDF'),
+            ('script.php', b'<?php system($_GET["c"]); ?>', 'Usa una imagen JPG/PNG o un documento PDF'),
+            ('pagina.html', b'<script>alert(1)</script>', 'Usa una imagen JPG/PNG o un documento PDF'),
+            ('sin_extension', b'%PDF-1.4', 'Usa una imagen JPG/PNG o un documento PDF'),
+            ('falso.pdf', b'<html>no soy pdf</html>', 'documento PDF válido'),
+            ('falsa.png', b'%PDF-1.4 disfrazado de imagen', 'imagen JPG o PNG válida'),
+            ('cambiada.jpg', self._png(), 'no coincide con el formato'),
+            ('grande.pdf', b'%PDF-' + b'0' * MAX_EVIDENCE_SIZE, 'no puede superar los 5 MB'),
+        )
+        for nombre, contenido, mensaje in casos:
+            with self.subTest(archivo=nombre):
+                with self.assertRaisesMessage(forms.ValidationError, mensaje):
+                    validate_evidence_file(self._archivo(nombre, contenido))
+
+    def test_archivos_aceptados(self):
+        from SupervisorApp.files import validate_evidence_file
+
+        for nombre, contenido in (('foto.png', self._png()), ('FOTO.PNG', self._png()), ('acta.pdf', b'%PDF-1.7\n...')):
+            with self.subTest(archivo=nombre):
+                archivo = self._archivo(nombre, contenido)
+                self.assertIs(validate_evidence_file(archivo), archivo)
+                self.assertEqual(archivo.tell(), 0)
+
+    def test_cs10_imagen_de_otro_formato_disfrazada_de_png_es_rechazada(self):
+        """Un TIFF o GIF con extensión .png no llega a sus decodificadores (Image.open limitado a JPEG y PNG)."""
+        import io
+        from django import forms
+        from PIL import Image
+        from SupervisorApp.files import validate_evidence_file
+
+        for formato in ('TIFF', 'GIF', 'BMP'):
+            with self.subTest(formato=formato):
+                buffer = io.BytesIO()
+                Image.new('RGB', (4, 4)).save(buffer, format=formato)
+                with self.assertRaisesMessage(forms.ValidationError, 'imagen JPG o PNG válida'):
+                    validate_evidence_file(self._archivo('disfrazada.png', buffer.getvalue()))
+
+
+class SesionYRedireccionTests(TestCase):
+    """CS-11 y CS-12: redirección segura después del ingreso y cierre de sesión efectivo."""
+
+    def setUp(self):
+        self.usuario = create_user(
+            email='sesion@sgr.test', password=PASSWORD, cargo=Cargo.objects.create(nombre='funcionario'),
+        )
+
+    def test_cs11_next_externo_no_redirige_fuera_del_sitio(self):
+        for destino in ('http://sitio-malicioso.test/', '//sitio-malicioso.test', 'https://evil.test/inicio/'):
+            with self.subTest(next=destino):
+                respuesta = self.client.post(
+                    reverse('login'), {'username': 'sesion@sgr.test', 'password': PASSWORD, 'next': destino},
+                )
+                self.assertEqual(respuesta.status_code, 302)
+                self.assertFalse(respuesta['Location'].startswith(('http://sitio', '//sitio', 'https://evil')))
+                self.client.logout()
+
+    def test_cs12_cerrar_sesion_invalida_la_cookie(self):
+        self.client.post(reverse('login'), {'username': 'sesion@sgr.test', 'password': PASSWORD})
+        self.assertEqual(self.client.get(reverse('funcionario:home')).status_code, 200)
+        cookie = self.client.cookies['sessionid'].value
+
+        self.client.post(reverse('logout'))
+        otro = Client()
+        otro.cookies['sessionid'] = cookie
+        respuesta = otro.get(reverse('funcionario:home'))
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(respuesta['Location'].startswith(settings.LOGIN_URL))
+
+    def test_cs13_contrasena_incorrecta_no_inicia_sesion(self):
+        respuesta = self.client.post(reverse('login'), {'username': 'sesion@sgr.test', 'password': 'incorrecta'})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)

@@ -19,63 +19,63 @@
         {% csrf_token %}
         <div class="row g-3">
           <div class="col-md-3">
-            <label class="form-label">Número de Carta *</label>
+            <label class="form-label" for="{{ form.numero_carta.id_for_label }}">Número de Carta *</label>
             {{ form.numero_carta }}
           </div>
           <div class="col-md-3">
-            <label class="form-label">Fecha *</label>
+            <label class="form-label" for="{{ form.fecha.id_for_label }}">Fecha *</label>
             {{ form.fecha }}
           </div>
           <div class="col-md-3">
-            <label class="form-label">Fecha de Respuesta</label>
+            <label class="form-label" for="{{ form.fecha_respuesta.id_for_label }}">Fecha de Respuesta</label>
             {{ form.fecha_respuesta }}
           </div>
           <div class="col-md-3">
-            <label class="form-label">Estado *</label>
+            <label class="form-label" for="{{ form.estado.id_for_label }}">Estado *</label>
             {{ form.estado }}
           </div>
 
           <div class="col-md-4">
-            <label class="form-label">Remitente *</label>
+            <label class="form-label" for="{{ form.remitente.id_for_label }}">Remitente *</label>
             {{ form.remitente }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Destinatario *</label>
+            <label class="form-label" for="{{ form.destinatario.id_for_label }}">Destinatario *</label>
             {{ form.destinatario }}
           </div>
           <div class="col-md-4">
-            <label class="form-label">Teléfono</label>
+            <label class="form-label" for="{{ form.telefono.id_for_label }}">Teléfono</label>
             {{ form.telefono }}
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Materia *</label>
+            <label class="form-label" for="{{ form.materia.id_for_label }}">Materia *</label>
             {{ form.materia }}
           </div>
           <div class="col-md-3">
-            <label class="form-label">Responsable Seguimiento *</label>
+            <label class="form-label" for="{{ form.responsable_seguimiento.id_for_label }}">Responsable Seguimiento *</label>
             {{ form.responsable_seguimiento }}
           </div>
           <div class="col-md-3">
-            <label class="form-label">Área Derivada</label>
+            <label class="form-label" for="{{ form.area_derivada.id_for_label }}">Área Derivada</label>
             {{ form.area_derivada }}
           </div>
 
           <div class="col-md-6">
-            <label class="form-label">Pronunciamiento</label>
+            <label class="form-label" for="{{ form.pronunciamiento.id_for_label }}">Pronunciamiento</label>
             {{ form.pronunciamiento }}
           </div>
           <div class="col-md-6">
-            <label class="form-label">Observaciones</label>
+            <label class="form-label" for="{{ form.observaciones.id_for_label }}">Observaciones</label>
             {{ form.observaciones }}
           </div>
 
           <div class="col-md-4">
-            <label class="form-label">Documento Adjunto (PDF/JPG/PNG)</label>
+            <label class="form-label" for="{{ form.documento.id_for_label }}">Documento Adjunto (PDF/JPG/PNG)</label>
             {{ form.documento }}
           </div>
           <div class="col-md-3">
-            <label class="form-label">Fecha de Cierre</label>
+            <label class="form-label" for="{{ form.fecha_cierre.id_for_label }}">Fecha de Cierre</label>
             {{ form.fecha_cierre }}
           </div>
         </div>
@@ -94,7 +94,7 @@
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <form method="get" class="d-flex gap-2">
-            <select name="estado" class="form-select form-select-sm" onchange="this.form.submit()">
+            <select name="estado" class="form-select form-select-sm" aria-label="Filtrar cartas por estado" onchange="this.form.submit()">
               <option value="">Todos los estados</option>
               {% for val, label in estados_choices %}
                 <option value="{{ val }}" {% if estado_filtro == val %}selected{% endif %}>{{ label }}</option>
@@ -187,15 +187,15 @@
           <input type="hidden" id="edit-carta-id">
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="form-label">Número de Carta *</label>
+              <label class="form-label" for="edit-numero">Número de Carta *</label>
               <input type="text" class="form-control" id="edit-numero" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Fecha *</label>
+              <label class="form-label" for="edit-fecha">Fecha *</label>
               <input type="date" class="form-control" id="edit-fecha" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Estado *</label>
+              <label class="form-label" for="edit-estado">Estado *</label>
               <select class="form-select" id="edit-estado" required>
                 {% for val, label in estados_choices %}
                   <option value="{{ val }}">{{ label }}</option>
@@ -203,23 +203,23 @@
               </select>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Remitente *</label>
+              <label class="form-label" for="edit-remitente">Remitente *</label>
               <input type="text" class="form-control" id="edit-remitente" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Destinatario *</label>
+              <label class="form-label" for="edit-destinatario">Destinatario *</label>
               <input type="text" class="form-control" id="edit-destinatario" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Teléfono</label>
+              <label class="form-label" for="edit-telefono">Teléfono</label>
               <input type="text" class="form-control" id="edit-telefono">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Materia *</label>
+              <label class="form-label" for="edit-materia">Materia *</label>
               <input type="text" class="form-control" id="edit-materia" required>
             </div>
             <div class="col-md-3">
-              <label class="form-label">Responsable *</label>
+              <label class="form-label" for="edit-responsable">Responsable *</label>
               <select class="form-select" id="edit-responsable" required>
                 {% for resp in responsables %}
                   <option value="{{ resp.pk }}">{{ resp.get_full_name|default:resp.email }}</option>
@@ -227,27 +227,27 @@
               </select>
             </div>
             <div class="col-md-3">
-              <label class="form-label">Área Derivada</label>
+              <label class="form-label" for="edit-area">Área Derivada</label>
               <input type="text" class="form-control" id="edit-area">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Fecha de Respuesta</label>
+              <label class="form-label" for="edit-fecha-respuesta">Fecha de Respuesta</label>
               <input type="date" class="form-control" id="edit-fecha-respuesta">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Fecha de Cierre</label>
+              <label class="form-label" for="edit-fecha-cierre">Fecha de Cierre</label>
               <input type="date" class="form-control" id="edit-fecha-cierre">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Pronunciamiento</label>
+              <label class="form-label" for="edit-pronunciamiento">Pronunciamiento</label>
               <textarea class="form-control" id="edit-pronunciamiento" rows="3"></textarea>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Observaciones</label>
+              <label class="form-label" for="edit-observaciones">Observaciones</label>
               <textarea class="form-control" id="edit-observaciones" rows="3"></textarea>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Reemplazar documento adjunto</label>
+              <label class="form-label" for="edit-documento">Reemplazar documento adjunto</label>
               <input type="file" class="form-control" id="edit-documento" accept=".pdf,.jpg,.jpeg,.png">
             </div>
           </div>
