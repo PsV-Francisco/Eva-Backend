@@ -8,14 +8,22 @@ from django.views.generic import TemplateView
 from DelegadoApp import views as delegado_views
 from . import delegations, password_reset, views
 #Django RESTFramework
+from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import (TokenObtainPairView,TokenRefreshView)
 from drf_spectacular.views import (SpectacularAPIView,SpectacularSwaggerView)
+from .api_views import CompromisoViewSet, DelegacionViewSet, VecinoViewSet
+
+api_router = DefaultRouter()
+api_router.register(r'delegaciones', DelegacionViewSet, basename='api-delegacion')
+api_router.register(r'vecinos', VecinoViewSet, basename='api-vecino')
+api_router.register(r'compromisos', CompromisoViewSet, basename='api-compromiso')
 
 urlpatterns = [
     #Django Admin
     path('admin/', admin.site.urls),
     path('',password_reset.AccesoView.as_view(),name='login',),
     #Django RestFramework
+    path('api/', include(api_router.urls)),
     path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
