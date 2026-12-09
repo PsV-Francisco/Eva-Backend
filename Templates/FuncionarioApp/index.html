@@ -175,7 +175,7 @@
                 {% endif %}
                 <form method="post" class="mt-2 text-start">
                   {% csrf_token %}<input type="hidden" name="action" value="agregar_observacion"><input type="hidden" name="registro_id" value="{{ reg.pk }}">
-                  <input class="form-control form-control-sm" name="comentario" required placeholder="Agregar observación">
+                  <input class="form-control form-control-sm" name="comentario" required placeholder="Agregar observación" aria-label="Agregar observación a la actividad {{ reg.codigo }}">
                   <button class="btn btn-sm btn-outline-secondary mt-1" type="submit">Guardar observación</button>
                 </form>
                 {% for observation in reg.observaciones_cronologicas.all %}<div class="small text-muted mt-1">{{ observation.autor.get_full_name|default:observation.autor.email }} · {{ observation.fecha_hora|date:'d/m/Y H:i' }}: {{ observation.comentario }}</div>{% endfor %}

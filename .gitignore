@@ -16,3 +16,5 @@ env/
 *.tmp
 *.bak
 staticfiles/
+# Archivos subidos por los usuarios (evidencias): viven solo en el servidor, no en el repositorio
+media/

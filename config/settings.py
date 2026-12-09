@@ -1,4 +1,6 @@
 import os
+import sys
+import tempfile
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
@@ -132,6 +134,19 @@ if not PASSWORD_RESET_DOMAIN or '://' in PASSWORD_RESET_DOMAIN:
     raise ImproperlyConfigured('PASSWORD_RESET_DOMAIN debe contener solo el dominio público, sin protocolo.')
 
 ACCOUNT_ACTIVATION_TOKEN_TTL_SECONDS = int(os.environ.get('ACCOUNT_ACTIVATION_TOKEN_TTL_SECONDS', '86400'))
+
+# Caché compartida entre los procesos de Gunicorn. Los límites de intentos (recuperación de
+# contraseña, API y seguimiento público) se guardan en la caché; con la caché en memoria de
+# cada proceso, cada worker contaba por separado y el límite real se multiplicaba.
+if 'test' in sys.argv:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+            'LOCATION': os.environ.get('CACHE_DIR', os.path.join(tempfile.gettempdir(), 'sgr_cache')),
+        }
+    }
 
 #Configuraciones del RESTFramework
 REST_FRAMEWORK = {
