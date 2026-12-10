@@ -13,6 +13,8 @@ from rest_framework_simplejwt.views import (TokenObtainPairView,TokenRefreshView
 from drf_spectacular.views import (SpectacularAPIView,SpectacularSwaggerView)
 from .api_views import CompromisoViewSet, DelegacionViewSet, VecinoViewSet
 
+from rest_framework.permissions import AllowAny
+
 api_router = DefaultRouter()
 api_router.register(r'delegaciones', DelegacionViewSet, basename='api-delegacion')
 api_router.register(r'vecinos', VecinoViewSet, basename='api-vecino')
@@ -27,8 +29,8 @@ urlpatterns = [
     path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('api/schema/', SpectacularAPIView.as_view(permission_classes=[AllowAny]), name='schema'),
+    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema', permission_classes=[AllowAny]), name='swagger-ui'),
     #Restauración de Contraseña
     path('accounts/password-reset/',password_reset.solicitar_recuperacion,name='password_reset',),
     path('accounts/password-reset/code/',password_reset.verificar_codigo,name='password_reset_code',),

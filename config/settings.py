@@ -185,8 +185,7 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'Documentación oficial de endpoints, mantenedores y transacciones con autenticación JWT.',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
-    # La documentación de la API solo se muestra a usuarios autenticados.
-    'SERVE_PERMISSIONS': ['rest_framework.permissions.IsAuthenticated'],
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.AllowAny'],
     'COMPONENT_SPLIT_REQUEST': True,
     'SECURITY': [{'jwtAuth': []}],
     'APPEND_COMPONENTS': {
